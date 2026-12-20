@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مختبر ضبط PID لمسيّرات FPV | Drone FPV PID Tuning Lab — المبرمج مرتضى</title>
+<meta name="description" content="Analyze real Betaflight Blackbox CSV logs in your browser: step response, overshoot, lag, gyro noise spectrum, motor saturation and transparent PID recommendations. By Programmer Mortada.">
+<style>
+:root{--bg:#060a14;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.13);--tx:#eef2ff;--mut:#9aa7c7;--acc:#22d3ee;--acc2:#fb923c;--grn:#34d399;--amb:#fbbf24;--red:#fb7185;--r:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);overflow-x:hidden}
+.orb{position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;pointer-events:none;z-index:0;animation:drift 14s ease-in-out infinite alternate}.orb.a{width:420px;height:420px;background:#155e75;top:-140px;inset-inline-start:-100px}.orb.b{width:380px;height:380px;background:#9a3412;bottom:-160px;inset-inline-end:-80px;animation-delay:-6s}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(50px,36px) scale(1.12)}}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:18px 16px 90px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}
+.logo{width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,#0891b2,#ea580c);display:grid;place-items:center;box-shadow:0 10px 30px rgba(34,211,238,.35);animation:float 3.4s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.logo svg{width:34px;height:34px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round}.logo .prop{transform-origin:center;animation:spin 1.1s linear infinite}.logo .prop2{transform-origin:center;animation:spin 1.1s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+h1{font-size:clamp(22px,4vw,36px);margin:0;line-height:1.25}.grad{background:linear-gradient(90deg,var(--acc),var(--acc2),var(--grn));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin:4px 0 0;font-size:14px}
+.btn{border:1px solid var(--line);background:var(--card2);color:var(--tx);padding:10px 16px;min-height:44px;justify-content:center;border-radius:12px;cursor:pointer;font-size:14px;transition:.2s;display:inline-flex;gap:8px;align-items:center}
+.btn:hover{transform:translateY(-2px);border-color:var(--acc)}.btn.primary{background:linear-gradient(135deg,#0e7490,#c2410c);border:none;font-weight:700}.btn:active{transform:scale(.97)}
+.hero{margin:22px 0;padding:24px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(135deg,rgba(34,211,238,.12),rgba(251,146,60,.10));backdrop-filter:blur(14px);animation:rise .6s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.hero p{color:var(--mut);line-height:1.9;margin:8px 0 0;max-width:900px}.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.chip{font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.kpi{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:var(--r);padding:16px;transition:.25s;animation:rise .6s ease both}.kpi:hover{transform:translateY(-4px);border-color:var(--acc)}
+.kpi .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(34,211,238,.15);margin-bottom:8px}.kpi .ic svg{width:19px;height:19px;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:.3s}.kpi:hover .ic svg{transform:scale(1.18) rotate(-6deg)}
+.kpi b{font-size:23px;display:block;direction:ltr;text-align:start}.kpi span{color:var(--mut);font-size:12.5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:14px 0;animation:rise .6s ease both}
+.card h2{margin:0 0 6px;font-size:19px;display:flex;gap:9px;align-items:center}.card h2 svg{width:21px;height:21px;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hint{color:var(--mut);font-size:13px;line-height:1.8;margin:0 0 12px}
+textarea,input,select{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:12px;font-size:16px}
+textarea{font-family:ui-monospace,Consolas,monospace;direction:ltr;text-align:left;min-height:150px;resize:vertical;line-height:1.55}
+textarea:focus,input:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:12px}
+label{font-size:12.5px;color:var(--mut);display:block;margin-bottom:6px}input[type=range]{accent-color:var(--acc);padding:0}
+canvas{width:100%;height:260px;display:block;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px}canvas.small{height:220px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:10px}.dot{width:11px;height:11px;border-radius:50%;display:inline-block;margin-inline-end:6px}
+table{width:100%;min-width:560px;border-collapse:collapse;font-size:13px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}th{color:var(--mut);white-space:nowrap}td.num,th.num{direction:ltr;text-align:end;font-family:ui-monospace,monospace}.tblwrap{overflow-x:auto}
+.rec{overflow-wrap:anywhere;border-inline-start:4px solid var(--amb);background:rgba(251,191,36,.07);padding:12px 14px;border-radius:12px;margin:10px 0;line-height:1.85;font-size:13.5px}.rec.good{border-color:var(--grn);background:rgba(52,211,153,.07)}.rec.bad{border-color:var(--red);background:rgba(251,113,133,.07)}
+pre{background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;direction:ltr;text-align:left;font-size:12.5px;line-height:1.65}
+.scorewrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.gauge{width:128px;height:128px;position:relative;flex:none}.gauge svg{transform:rotate(-90deg)}.gauge .num{position:absolute;inset:0;display:grid;place-items:center;font-size:32px;font-weight:800}
+.deduct{font-size:13px;color:var(--mut);line-height:2}.deduct b{color:var(--red)}
+.bar-row{display:grid;grid-template-columns:minmax(110px,200px) 1fr 90px;gap:10px;align-items:center;margin:9px 0;font-size:12.5px}.track{height:16px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden}.fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .8s cubic-bezier(.2,.8,.2,1);position:relative;overflow:hidden}.fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:shine 2.2s infinite}@keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}.val{direction:ltr;text-align:end;font-family:ui-monospace,monospace}
+#log{font-size:12.5px;color:var(--mut);line-height:2;max-height:170px;overflow:auto}#log div{border-bottom:1px dashed var(--line)}
+.empty{color:var(--mut);text-align:center;padding:24px 10px;line-height:1.9}
+footer{margin-top:26px;padding:18px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);line-height:2;font-size:13.5px}footer a{color:var(--acc);display:inline-block;padding:6px 2px}.bar-row .nm{direction:ltr;text-align:left}.chip{overflow-wrap:anywhere;max-width:100%}.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}.vh:focus-visible+label,.filewrap:focus-within label{outline:3px solid var(--acc);outline-offset:2px}@media(max-width:640px){table{min-width:0}}
+#sabBtn{position:fixed;bottom:20px;inset-inline-end:20px;width:64px;height:64px;border-radius:50%;border:none;cursor:pointer;z-index:60;background:radial-gradient(circle at 32% 28%,#ff8a8a,#e11d2e 62%,#991b1b);box-shadow:0 14px 34px rgba(225,29,46,.5);animation:bob 2.8s ease-in-out infinite;transition:transform .2s}
+#sabBtn:hover{transform:scale(1.08)}#sabBtn:active{transform:scale(.94)}@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -6px}}
+.eye{position:absolute;top:22px;width:15px;height:19px;background:#fff;border-radius:50%;overflow:hidden}.eye.l{inset-inline-start:15px}.eye.r{inset-inline-end:15px}.pupil{position:absolute;width:7px;height:9px;background:#111;border-radius:50%;top:5px;left:4px;transition:transform .12s}
+#sabPanel{position:fixed;bottom:96px;inset-inline-end:20px;width:min(380px,calc(100vw - 32px));max-height:70vh;display:flex;flex-direction:column;background:rgba(13,18,36,.97);border:1px solid var(--line);border-radius:20px;z-index:61;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.55);transform-origin:bottom right;transition:.28s cubic-bezier(.2,.9,.3,1.2)}
+#sabPanel.hidden{opacity:0;transform:scale(.7) translateY(24px);pointer-events:none;visibility:hidden}[dir=rtl] #sabPanel{transform-origin:bottom left}
+.sab-head{padding:14px 16px;background:linear-gradient(135deg,#991b1b,#e11d2e);font-weight:800;display:flex;justify-content:space-between;align-items:center}.sab-head button{background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:10px 14px;min-width:44px;min-height:44px}
+#sabMsgs{padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.75}.msg{padding:10px 13px;border-radius:14px;max-width:92%;overflow-wrap:anywhere}.msg.bot{background:var(--card2);align-self:flex-start;border-end-start-radius:4px}.msg.me{background:linear-gradient(135deg,#0e7490,#c2410c);align-self:flex-end;border-end-end-radius:4px}
+.quick{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 10px}.quick button{font-size:12px;padding:7px 11px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--tx);cursor:pointer}.quick button:hover{border-color:var(--red)}
+.sab-in{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}.sab-in input{flex:1}
+.typing{display:inline-flex;gap:4px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--acc);animation:tp 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}@keyframes tp{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-5px);opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(max-width:560px){.bar-row{grid-template-columns:1fr 84px}.bar-row .nm{grid-column:1/-1}canvas{height:220px}}
+</style></head><body>
+<div class="orb a"></div><div class="orb b"></div><main class="wrap">
+<header><div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48"><g class="prop"><ellipse cx="10" cy="10" rx="8" ry="2.4"/></g><g class="prop2"><ellipse cx="38" cy="10" rx="8" ry="2.4"/></g><g class="prop2"><ellipse cx="10" cy="38" rx="8" ry="2.4"/></g><g class="prop"><ellipse cx="38" cy="38" rx="8" ry="2.4"/></g><path d="M14 14l7 7M34 14l-7 7M14 34l7-7M34 34l-7-7"/><rect x="19" y="19" width="10" height="10" rx="3"/></svg></div>
+<div><h1 id="title"></h1><p class="sub" id="subtitle"></p></div></div>
+<button class="btn" id="langBtn" type="button">English</button></header>
+
+<section class="hero"><h2 id="heroH" style="margin:0"></h2><p id="heroP"></p><div class="chips" id="chips"></div></section>
+
+<section aria-label="dashboard"><div class="kpis" id="kpis"></div></section>
+
+<section class="card"><h2 id="inH"></h2><p class="hint" id="inHint"></p>
+<textarea id="csv" spellcheck="false" aria-label="Blackbox CSV" placeholder="time (us),gyroADC[0],gyroADC[1],gyroADC[2],setpoint[0],setpoint[1],setpoint[2],motor[0],motor[1],motor[2],motor[3],rcCommand[3]"></textarea>
+<div class="row">
+<button class="btn primary" id="analyzeBtn" type="button"></button>
+<span class="filewrap"><input id="file" class="vh" type="file" accept=".csv,.txt,text/csv"><label class="btn" for="file" id="fileLbl" style="margin:0"></label></span>
+<button class="btn" id="sampleBtn" type="button"></button>
+<button class="btn" id="sampleCsvBtn" type="button"></button>
+</div>
+<div class="controls">
+<div><label id="axisLbl" for="axis"></label><select id="axis"><option value="0">Roll</option><option value="1">Pitch</option><option value="2">Yaw</option></select></div>
+<div><label id="smoothLbl" for="smooth"></label><select id="smooth"><option value="0">0 ms</option><option value="2">2 ms</option><option value="5" selected>5 ms</option><option value="10">10 ms</option></select></div>
+<div><label id="stepLbl" for="stepTh"></label><input id="stepTh" type="number" value="150" min="30" max="1000" step="10"></div>
+<div><label id="srcLbl"></label><div class="chip" id="srcChip">—</div></div>
+</div>
+<p class="hint" id="parseMsg" style="margin-top:12px" aria-live="polite"></p></section>
+
+<div class="grid">
+<section class="card"><h2 id="scoreH"></h2><div class="scorewrap"><div class="gauge"><svg width="128" height="128" viewBox="0 0 128 128"><circle cx="64" cy="64" r="54" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle id="gaugeArc" cx="64" cy="64" r="54" fill="none" stroke="#22d3ee" stroke-width="12" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="339.3" style="transition:stroke-dashoffset 1s"/></svg><div class="num" id="scoreNum">—</div></div><div class="deduct" id="deduct"></div></div></section>
+<section class="card"><h2 id="pidH"></h2><p class="hint" id="pidHint"></p>
+<div class="controls" style="grid-template-columns:repeat(auto-fit,minmax(90px,1fr))">
+<div><label for="pP">P</label><input id="pP" type="number" value="45" min="0" max="200"></div>
+<div><label for="pI">I</label><input id="pI" type="number" value="80" min="0" max="200"></div>
+<div><label for="pD">D</label><input id="pD" type="number" value="40" min="0" max="200"></div>
+<div><label for="pF">Feedforward</label><input id="pF" type="number" value="120" min="0" max="300"></div>
+</div><div id="recs"></div><pre id="cli"># —</pre>
+<div class="row"><button class="btn" id="copyCli" type="button"></button><button class="btn" id="snapBtn" type="button"></button></div>
+<div id="snapOut"></div></section>
+</div>
+
+<section class="card"><h2 id="traceH"></h2><p class="hint" id="traceHint"></p><canvas id="traceCv" role="img" aria-label="Setpoint vs gyro chart"></canvas>
+<div class="legend"><span><i class="dot" style="background:#22d3ee"></i><span id="legSp"></span></span><span><i class="dot" style="background:#fb923c"></i><span id="legGy"></span></span></div></section>
+
+<div class="grid">
+<section class="card"><h2 id="stepH"></h2><p class="hint" id="stepHint"></p><canvas id="stepCv" class="small" role="img" aria-label="Step response chart"></canvas><div id="stepStats"></div></section>
+<section class="card"><h2 id="specH"></h2><p class="hint" id="specHint"></p><canvas id="specCv" class="small" role="img" aria-label="Gyro noise spectrum chart"></canvas><div id="bands"></div></section>
+</div>
+
+<section class="card"><h2 id="thrH"></h2><p class="hint" id="thrHint"></p><div id="thrOut"></div></section>
+
+<section class="card"><h2 id="howH"></h2><div id="howBody" style="line-height:2;color:var(--mut);font-size:14px"></div>
+<div class="row"><button class="btn" id="expJson" type="button"></button><button class="btn" id="expCsv" type="button"></button></div></section>
+
+<section class="card"><h2 id="logH"></h2><div id="log"></div></section>
+<footer id="footer"></footer>
+</main>
+
+<button id="sabBtn" type="button" aria-label="Sabouna AI" aria-expanded="false" aria-controls="sabPanel"><span class="eye l"><span class="pupil"></span></span><span class="eye r"><span class="pupil"></span></span></button>
+<div id="sabPanel" class="hidden" role="dialog" aria-label="Sabouna AI">
+<div class="sab-head"><span id="sabTitle">🔴 صابونة AI</span><button id="sabClose" type="button" aria-label="Close">✕</button></div>
+<div id="sabMsgs" aria-live="polite"></div><div class="quick" id="sabQuick"></div>
+<div class="sab-in"><input id="sabInput" type="text" autocomplete="off" dir="auto" aria-label="Sabouna AI question"><button class="btn primary" id="sabSend" type="button"></button></div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(v,d=1)=>v==null||!isFinite(v)?"—":Number(v).toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:d});
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let lang=["ar","en"].includes(store.get("pidlab-lang"))?store.get("pidlab-lang"):"ar";
+const T={
+ar:{dir:"rtl",langBtn:"English",title:'مختبر ضبط <span class="grad">PID لمسيّرات FPV</span>',subtitle:"هندسة طائرات مسيّرة — المبرمج مرتضى / Programmer Mortada",
+heroH:"حوّل سجل Blackbox إلى قرار ضبط محسوب",heroP:"ارفع CSV المُصدَّر من Betaflight Blackbox Explorer: يحسب المختبر محلياً تتبّع الجايرو لنقطة الضبط، زمن استجابة 50٪، استجابة الخطوة والتجاوز، طيف ضوضاء الجايرو بـFFT، وتشبّع المحركات — ثم يقترح تغييرات PID بقواعد معلنة. لا يغادر سجلك جهازك، ولا يُقدَّم أي رقم وهمي: العيّنة المدمجة مُعلَّمة صراحة كبيانات اصطناعية للتجربة.",
+chips:["استجابة خطوة حقيقية","FFT ضوضاء الجايرو","استجابة خطوة 50٪","تشبّع محركات","CLI جاهز للنسخ","تحليل محلي 100%"],
+kpi:["درجة الضبط","خطأ التتبّع RMSE","استجابة 50٪","تجاوز الخطوة","خطوات مكتشفة","ضوضاء الجايرو RMS","قمة الطيف","تشبّع المحركات"],
+inH:"📥 سجل الطيران (Blackbox CSV)",inHint:"الصق CSV أو ارفعه. الأعمدة المتوقعة من Blackbox Explorer: time (us) وgyroADC[0..2] وsetpoint[0..2]، واختيارياً motor[0..3] وrcCommand[3] للخانق. تُقبل أيضاً أسماء عامة مثل time,setpoint_roll,gyro_roll. ملفات .bbl/.bfl الثنائية: صدّرها CSV أولاً من Blackbox Explorer — المتصفح هنا لا يفكّ الترميز الثنائي ولا يدّعي ذلك.",
+analyze:"حلّل السجل",file:"رفع CSV",sample:"عيّنة اصطناعية للتجربة",sampleCsv:"تنزيل CSV العيّنة",axis:"المحور",smooth:"تنعيم الجايرو",stepTh:"عتبة الخطوة (°/ث)",src:"مصدر البيانات",
+scoreH:"🎯 درجة الضبط وخصوماتها المعلنة",pidH:"🛠️ توصيات PID وCLI",pidHint:"القيم المعروضة أمثلة افتراضية — استبدلها بقيمك الحالية لهذا المحور (D هنا هو d_*؛ في Betaflight 4.3–4.5 هو D Max والأساس d_min_*). التوصيات قواعد شفافة — تغيير واحد صغير كل مرة، انزع المراوح قبل لصق CLI في Configurator، اختبار hover قصير ثم فحص حرارة المحركات، واحفظ diff all قبل أي تغيير.",
+copyCli:"نسخ CLI",snap:"حفظ لقطة للمقارنة",traceH:"📈 نقطة الضبط مقابل الجايرو",traceHint:"كل السجل (مُخفَّض العيّنات للرسم فقط؛ الحسابات على كل العيّنات). الفجوة بين الخطين هي خطأ التتبّع. (بعض المؤشرات تستخدم تخفيض عيّنات/مقاطع موزعة على السجل.)",
+legSp:"نقطة الضبط Setpoint (°/ث)",legGy:"الجايرو Gyro (°/ث)",stepH:"⚡ استجابة الخطوة (وسيط كل الخطوات)",stepHint:"تُكتشف قفزات setpoint فوق العتبة، وتُطبَّع استجابة الجايرو إلى 1.0. فوق 1.0 = تجاوز يحتاج تخميداً (D أعلى أو P أقل).",
+specH:"🌊 طيف ضوضاء الجايرو (FFT)",specHint:"طيف Welch لباقي gyroADC (الجايرو بعد الفلاتر — ما يظهر هو ما نجا منها) بعد إزالة الحركة البطيئة، حتى 500 هرتز أو حد Nyquist لمعدل تسجيلك أيهما أقل؛ لتحليل ضوضاء قبل الفلاتر سجّل gyroUnfilt وبمعدل 2kHz. قمم حادة = اهتزاز متبقٍّ يُفحص ميكانيكياً قبل رفع D.",
+thrH:"🔋 الضوضاء حسب الخانق وتشبّع المحركات",thrHint:"ضوضاء الجايرو في كل شريحة خانق (من rcCommand[3] أو متوسط المحركات). ارتفاع حاد عند خانق عالٍ يشير لمراوح/محامل/رنين هيكل.",
+howH:"🧭 كيف تستخدمه خطوة بخطوة",logH:"🧾 سجل الأحداث",expJson:"تصدير تقرير JSON",expCsv:"تصدير ملخص CSV",
+how:`<ol><li>في Betaflight فعّل Blackbox بمعدل 1–2kHz على الأقل، وطِر 60–90 ثانية فيها حركات حادة منفصلة لكل محور (دفع كامل ثم تحرير).</li><li>افتح السجل في Blackbox Explorer وصدّره CSV، ثم ارفعه هنا.</li><li>اختر المحور واقرأ لوحة التحكم: RMSE والتأخير والتجاوز والضوضاء والتشبّع.</li><li>أدخل PID الحالي، راجع التوصية وسببها، وانسخ CLI بعد حفظ <b dir="ltr">diff all</b>.</li><li>غيّر شيئاً واحداً صغيراً، أعد الطيران بنفس الحركات، واحفظ لقطة من هذا التحليل قبل التغيير لتقارنها رقمياً بالسجل التالي.</li></ol><p>⚠️ حدود صادقة: التوصيات استدلالية من سجل واحد وليست ضبطاً تلقائياً مضموناً؛ جودة النتيجة رهينة نظافة السجل وعدد الخطوات. لا ترفع D مع ضوضاء عالية — حرارة المحركات هي الحكم الأخير.</p>`,
+footer:`<b>المبرمج مرتضى / Programmer Mortada</b> — هندسة طائرات مسيّرة<br>للتواصل: إنستغرام <a dir="ltr" href="https://instagram.com/hd34" target="_blank" rel="noopener noreferrer">@hd34</a> · هاتف <a dir="ltr" href="tel:+17633422732">+17633422732</a> · <a dir="ltr" href="tel:+447576061496">+447576061496</a>`,
+empty:"لا بيانات بعد — ارفع سجلاً أو جرّب العيّنة الاصطناعية المعلَّمة.",sampleSrc:"عيّنة اصطناعية (تجربة)",fileSrc:"ملفك",pasteSrc:"لصق يدوي"},
+en:{dir:"ltr",langBtn:"العربية",title:'Drone FPV <span class="grad">PID Tuning Lab</span>',subtitle:"Drone Engineering — Programmer Mortada / المبرمج مرتضى",
+heroH:"Turn a Blackbox log into a computed tuning decision",heroP:"Upload the CSV exported from Betaflight Blackbox Explorer: the lab computes locally gyro setpoint tracking, 50% step-response time, step response and overshoot, gyro noise spectrum via FFT, and motor saturation — then suggests PID changes with declared rules. Your log never leaves your device, and no number is faked: the built-in sample is explicitly labelled synthetic.",
+chips:["Real step response","Gyro-noise FFT","50% step response","Motor saturation","Copy-ready CLI","100% local analysis"],
+kpi:["Tune score","Tracking RMSE","50% response","Step overshoot","Steps detected","Gyro noise RMS","Spectrum peak","Motor saturation"],
+inH:"📥 Flight log (Blackbox CSV)",inHint:"Paste or upload CSV. Expected Blackbox Explorer columns: time (us), gyroADC[0..2], setpoint[0..2], optionally motor[0..3] and rcCommand[3] throttle. Generic names like time,setpoint_roll,gyro_roll also work. Binary .bbl/.bfl files: export CSV from Blackbox Explorer first — this page does not decode the binary format and does not pretend to.",
+analyze:"Analyze log",file:"Upload CSV",sample:"Synthetic sample",sampleCsv:"Download sample CSV",axis:"Axis",smooth:"Gyro smoothing",stepTh:"Step threshold (°/s)",src:"Data source",
+scoreH:"🎯 Tune score & declared deductions",pidH:"🛠️ PID recommendations & CLI",pidHint:"Shown values are example defaults — replace with your current values for this axis (D here is d_*; on Betaflight 4.3–4.5 that is D Max, base is d_min_*). Transparent-rule recommendations — one small change at a time, remove props before pasting CLI in Configurator, short hover then check motor temperature, save diff all first.",
+copyCli:"Copy CLI",snap:"Save snapshot to compare",traceH:"📈 Setpoint vs gyro",traceHint:"Whole log (downsampled for drawing only; calculations use every sample). The gap between lines is tracking error. (Some metrics use downsampling / segments spread across the log.)",
+legSp:"Setpoint (°/s)",legGy:"Gyro (°/s)",stepH:"⚡ Step response (median of all steps)",stepHint:"Setpoint jumps above the threshold are detected and gyro response normalized to 1.0. Above 1.0 = overshoot needing damping (more D or less P).",
+specH:"🌊 Gyro noise spectrum (FFT)",specHint:"Welch spectrum of gyroADC residual (gyro after filters — what shows is what survived them) after removing slow motion, up to 500 Hz or your log's Nyquist limit, whichever is lower; for pre-filter noise analysis log gyroUnfilt at 2 kHz. Sharp peaks = residual vibration to inspect mechanically before raising D.",
+thrH:"🔋 Noise by throttle & motor saturation",thrHint:"Gyro noise per throttle band (from rcCommand[3] or mean motors). A sharp rise at high throttle points to props, bearings or frame resonance.",
+howH:"🧭 How to use it, step by step",logH:"🧾 Event log",expJson:"Export JSON report",expCsv:"Export summary CSV",
+how:`<ol><li>In Betaflight enable Blackbox at 1–2 kHz or more, fly 60–90 s with sharp separate moves per axis (full deflection, then release).</li><li>Open the log in Blackbox Explorer, export CSV, upload it here.</li><li>Pick the axis and read the dashboard: RMSE, lag, overshoot, noise, saturation.</li><li>Enter current PID, review each recommendation and its reason, copy the CLI after saving <b>diff all</b>.</li><li>Change one small thing, re-fly the same moves, and save a snapshot of this analysis before the change to compare numerically with the next log.</li></ol><p>⚠️ Honest limits: recommendations are heuristics from one log, not guaranteed autotune; quality depends on log cleanliness and step count. Never raise D into high noise — motor temperature is the final judge.</p>`,
+footer:`<b>Programmer Mortada / المبرمج مرتضى</b> — Drone Engineering<br>Contact: Instagram <a dir="ltr" href="https://instagram.com/hd34" target="_blank" rel="noopener noreferrer">@hd34</a> · Phone <a href="tel:+17633422732">+17633422732</a> · <a href="tel:+447576061496">+447576061496</a>`,
+empty:"No data yet — upload a log or try the labelled synthetic sample.",sampleSrc:"Synthetic sample",fileSrc:"Your file",pasteSrc:"Pasted"}}
+;
+const ICONS=['<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>','<path d="M4 19V5M4 15c4-6 8 2 12-4 2-3 4-2 4-2"/>','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>','<path d="M3 17h6V7h6v10h6"/>','<path d="M5 12h4l2-7 3 14 2-7h3"/>','<path d="M3 12c2-5 4 5 6 0s4 5 6 0 4 5 6 0"/>','<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>','<rect x="3" y="8" width="15" height="9" rx="2"/><path d="M21 11v3M7 11v3M11 11v3"/>'];
+let data=null,result=null,srcKind="";
+function logEv(ar,en){const d=document.createElement("div");d.textContent=new Date().toLocaleTimeString()+" — "+(lang==="ar"?ar:en);$("#log").prepend(d)}
+function setLang(l){lang=l;store.set("pidlab-lang",l);const t=T[l];document.documentElement.lang=l;document.documentElement.dir=t.dir;
+$("#langBtn").textContent=t.langBtn;$("#title").innerHTML=t.title;$("#subtitle").textContent=t.subtitle;$("#heroH").textContent=t.heroH;$("#heroP").textContent=t.heroP;
+$("#chips").innerHTML=t.chips.map(c=>`<span class="chip">${esc(c)}</span>`).join("");
+$("#inH").textContent=t.inH;$("#inHint").textContent=t.inHint;$("#analyzeBtn").textContent=t.analyze;$("#fileLbl").textContent=t.file;$("#sampleBtn").textContent=t.sample;$("#sampleCsvBtn").textContent=t.sampleCsv;
+$("#axisLbl").textContent=t.axis;$("#smoothLbl").textContent=t.smooth;$("#stepLbl").textContent=t.stepTh;$("#srcLbl").textContent=t.src;
+$("#scoreH").textContent=t.scoreH;$("#pidH").textContent=t.pidH;$("#pidHint").textContent=t.pidHint;$("#copyCli").textContent=t.copyCli;$("#snapBtn").textContent=t.snap;
+$("#traceH").textContent=t.traceH;$("#traceHint").textContent=t.traceHint;$("#legSp").textContent=t.legSp;$("#legGy").textContent=t.legGy;
+$("#stepH").textContent=t.stepH;$("#stepHint").textContent=t.stepHint;$("#specH").textContent=t.specH;$("#specHint").textContent=t.specHint;
+$("#thrH").textContent=t.thrH;$("#thrHint").textContent=t.thrHint;$("#howH").textContent=t.howH;$("#howBody").innerHTML=t.how;$("#logH").textContent=t.logH;
+$("#expJson").textContent=t.expJson;$("#expCsv").textContent=t.expCsv;$("#footer").innerHTML=t.footer;$("#sabSend").textContent=l==="ar"?"إرسال":"Send";
+$("#sabInput").placeholder=l==="ar"?"اسأل صابونة عن المشروع أو بياناتك…":"Ask Sabouna about the project or your data…";
+renderKpis();if(result)renderAll();else{$("#deduct").innerHTML=`<span>${esc(t.empty)}</span>`;$("#recs").innerHTML=`<div class="empty">${esc(t.empty)}</div>`;$("#thrOut").innerHTML=`<div class="empty">${esc(t.empty)}</div>`;$("#stepStats").innerHTML="";$("#bands").innerHTML=""}
+$("#sabTitle").textContent=l==="ar"?"🔴 صابونة AI":"🔴 Sabouna AI";updateSrcChip();if(result)showParseMsg();renderQuick();}
+function renderKpis(){const t=T[lang];const vals=result?[
+[fmt(result.score,0)+" / 100"],[fmt(result.rmse,0)+" °/s"],[result.lagMs==null?"—":fmt(result.lagMs,1)+" ms"],[result.overshoot==null?"—":fmt(result.overshoot*100,1)+" %"],[String(result.stepCount)],[fmt(result.noiseRms,1)+" °/s"],[result.peakHz?fmt(result.peakHz,0)+" Hz":"—"],[result.satPct==null?"—":fmt(result.satPct,1)+" %"]]:Array(8).fill(["—"]);
+const noanim=$("#kpis").children.length?" style=\"animation:none\"":"";$("#kpis").innerHTML=vals.map((v,i)=>`<div class="kpi"${noanim}><div class="ic"><svg viewBox="0 0 24 24">${ICONS[i]}</svg></div><b>${esc(v[0])}</b><span>${esc(t.kpi[i])}</span></div>`).join("")}
+// ---------- parsing ----------
+function normH(h){return h.trim().toLowerCase().replace(/[\s_]+/g,"")}
+function parseCSV(text){
+ const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(l=>l.trim().length);
+ if(lines.length<50)throw new Error(lang==="ar"?"السجل قصير جداً (أقل من 50 صفاً)":"Log too short (<50 rows)");
+ const delim=lines[0].includes("\t")?"\t":(lines[0].split(";").length>lines[0].split(",").length?";":",");
+ const splitRow=l=>l.split(delim).map(c=>c.trim().replace(/^"|"$/g,""));
+ const headRaw=splitRow(lines[0]);const head=headRaw.map(normH);
+ const find=(...names)=>{for(const n of names){const i=head.indexOf(normH(n));if(i>=0)return i}return -1};
+ const ti=find("time (us)","time(us)","time_us","timestamp_us","time (ms)","time_ms","timestamp_ms","time (s)","time_s","time","timestamp","t");
+ const axes=["roll","pitch","yaw"];
+ const spI=[],gyI=[];
+ for(let a=0;a<3;a++){spI.push(find(`setpoint[${a}]`,`setpoint_${axes[a]}`,`${axes[a]}_setpoint`,`sp_${axes[a]}`,`setpoint_${'xyz'[a]}`));
+ gyI.push(find(`gyroADC[${a}]`,`gyro[${a}]`,`gyro_${axes[a]}`,`${axes[a]}_gyro`,`gyroADC_${a}`,`gyro_${'xyz'[a]}`))}
+ const motI=[0,1,2,3].map(i=>find(`motor[${i}]`,`motor_${i}`));
+ const thrI=find("rcCommand[3]","throttle","rccommand_3");
+ if(spI.every(i=>i<0)||gyI.every(i=>i<0))throw new Error(lang==="ar"?"لم أجد أعمدة setpoint وgyroADC — صدّر CSV من Blackbox Explorer أو استخدم setpoint_roll/gyro_roll":"No setpoint/gyroADC columns found — export CSV from Blackbox Explorer or use setpoint_roll/gyro_roll");
+ const rows=[];
+ for(let li=1;li<lines.length;li++){const c=splitRow(lines[li]);const num=i=>i<0?NaN:parseFloat(c[i]);
+  const r={t:num(ti),sp:spI.map(num),gy:gyI.map(num),mot:motI.map(num),thr:num(thrI)};
+  r.mot=r.mot.map(v=>isFinite(v)?v:NaN);if(!isFinite(r.thr))r.thr=NaN;
+  if(r.sp.some(isFinite)&&r.gy.some(isFinite))rows.push(r)}
+ if(rows.length<50)throw new Error(lang==="ar"?"صفوف صالحة قليلة جداً":"Too few valid rows");
+ // time scale
+ let dtMed=1;const dts=[];
+ if(ti>=0){for(let i=1;i<Math.min(rows.length,5000);i++){const d=rows[i].t-rows[i-1].t;if(d>0)dts.push(d)}
+  dts.sort((a,b)=>a-b);dtMed=dts.length?dts[Math.floor(dts.length/2)]:1}
+ let scale=1;const thName=ti>=0?headRaw[ti].toLowerCase():"";
+ if(/\bus\b|µs|\(us\)|_us/.test(thName))scale=1e-6;
+ else if(/\bms\b|\(ms\)|_ms/.test(thName))scale=1e-3;
+ else if(/\(s\)|_s\b|seconds/.test(thName))scale=1;
+ else if(dtMed>=40)scale=1e-6;else if(dtMed>0.03)scale=1e-3;else scale=1;
+ const t0=ti>=0?rows[0].t:0;
+ rows.forEach((r,i)=>{r.ts=ti>=0?(r.t-t0)*scale:i*0.001});
+ // drop non-increasing
+ const clean=[];let last=-1;for(const r of rows){if(r.ts>last){clean.push(r);last=r.ts}}
+ if(clean.length<50)throw new Error(lang==='ar'?'صفوف زمنية صالحة قليلة — تحقق من عمود الزمن':'Too few valid timestamped rows — check the time column');
+ return{rows:clean,hasMotor:motI.some(i=>i>=0),hasThr:thrI>=0,axesAvail:[0,1,2].filter(a=>spI[a]>=0&&gyI[a]>=0)};
+}
+function sampleData(){
+ // Deterministic synthetic sample, clearly labelled. 1000 Hz, 12 s.
+ const rows=[];let seed=42;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648-0.5};
+ let gy=[0,0,0],vel=[0,0,0];
+ const targets=[[520,0,0],[-480,0,0],[0,0,0],[0,460,0],[0,-420,0],[0,0,0],[380,300,0],[-380,-300,0],[0,0,260],[0,0,-240],[0,0,0],[0,0,0]];
+ for(let i=0;i<12000;i++){const t=i/1000;const seg=Math.min(11,Math.floor(t));const sp=targets[seg];
+  const thr=Math.max(1010,1320+380*Math.sin(t*0.9)+(seg%3)*70);
+  const mot=[];
+  for(let a=0;a<3;a++){const wn=a===2?14:22,zeta=a===2?0.55:0.42; // underdamped -> visible overshoot
+   const acc=wn*wn*(sp[a]-gy[a])-2*zeta*wn*vel[a];vel[a]+=acc*0.001;gy[a]+=vel[a]*0.001}
+  const vib=Math.sin(2*Math.PI*185*t)*7+Math.sin(2*Math.PI*92*t)*4;
+  const gyOut=gy.map((g,a)=>g+vib*(a===2?0.4:1)+rnd()*9);
+  for(let m=0;m<4;m++)mot.push(Math.max(1050,Math.min(1985,thr+(m%2?90:-70)+gy[0]*0.12*(m<2?1:-1)+rnd()*25)));
+  rows.push({ts:t,sp:[...sp],gy:gyOut,mot,thr})}
+ return{rows,hasMotor:true,hasThr:true,axesAvail:[0,1,2]};
+}
+function sampleCSVText(){const d=sampleData();let s="time (us),gyroADC[0],gyroADC[1],gyroADC[2],setpoint[0],setpoint[1],setpoint[2],motor[0],motor[1],motor[2],motor[3],rcCommand[3]\n";
+ for(const r of d.rows)s+=`${Math.round(r.ts*1e6)},${r.gy.map(v=>v.toFixed(1)).join(",")},${r.sp.join(",")},${r.mot.map(v=>Math.round(v)).join(",")},${Math.round(r.thr)}\n`;return s}
+// ---------- math helpers ----------
+const mean=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length);
+const median=a=>{if(!a.length)return NaN;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+function movingAvg(a,w){if(w<=1)return a.slice();const out=new Array(a.length);let sum=0;const half=Math.floor(w/2);
+ for(let i=0;i<a.length;i++){sum+=a[i];if(i-w>=0)sum-=a[i-w];out[i]=sum/Math.min(i+1,w)} // causal, simple
+ // center-ish second pass reverse for zero phase approx
+ const out2=new Array(a.length);sum=0;for(let i=a.length-1;i>=0;i--){sum+=out[i];if(i+w<a.length)sum-=out[i+w];out2[i]=sum/Math.min(a.length-i,w)}return out2}
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+ for(let len=2;len<=n;len<<=1){const ang=-2*Math.PI/len;for(let i=0;i<n;i+=len){for(let j=0;j<len/2;j++){const wr=Math.cos(ang*j),wi=Math.sin(ang*j);
+  const ur=re[i+j],ui=im[i+j],vr=re[i+j+len/2]*wr-im[i+j+len/2]*wi,vi=re[i+j+len/2]*wi+im[i+j+len/2]*wr;
+  re[i+j]=ur+vr;im[i+j]=ui+vi;re[i+j+len/2]=ur-vr;im[i+j+len/2]=ui-vi}}}}
+function updateSrcChip(){const t=T[lang];
+ $("#srcChip").textContent=srcKind==="sample"?t.sampleSrc:srcKind==="file"?(t.fileSrc+(window._fileName?": "+window._fileName:"")):srcKind==="paste"?t.pasteSrc:"—"}
+function showParseMsg(){if(!result)return;const r=result;
+ $("#parseMsg").textContent=(lang==="ar"?`تم تحليل ${r.n.toLocaleString("en-US")} عيّنة · ${fmt(r.dur,1)} ثانية · ${fmt(r.fs,0)} Hz · محور ${["Roll","Pitch","Yaw"][r.ax]}${r.src==="sample"?" · ⚠️ عيّنة اصطناعية":""}`:`Analyzed ${r.n.toLocaleString("en-US")} samples · ${fmt(r.dur,1)} s · ${fmt(r.fs,0)} Hz · ${["Roll","Pitch","Yaw"][r.ax]} axis${r.src==="sample"?" · ⚠️ synthetic sample":""}`)}
+function clearResult(msg){result=null;renderKpis();
+ $("#scoreNum").textContent="—";$("#gaugeArc").style.strokeDashoffset=339.3;
+ $("#deduct").innerHTML="";$("#recs").innerHTML=`<div class="empty">${esc(msg)}</div>`;$("#cli").textContent="# —";
+ $("#stepStats").innerHTML="";$("#bands").innerHTML="";$("#thrOut").innerHTML=`<div class="empty">${esc(msg)}</div>`;
+ $("#parseMsg").textContent="⚠️ "+msg;drawTrace();drawStep();drawSpec()}
+function analyze(){
+ if(!data)return;const ax=+$("#axis").value;
+ if(!data.axesAvail.includes(ax)){clearResult(lang==="ar"?"هذا المحور غير موجود في السجل — لا نتائج معروضة.":"This axis is not in the log — no results shown.");return}
+ const rows=data.rows.filter(r=>isFinite(r.sp[ax])&&isFinite(r.gy[ax])),n=rows.length;
+ if(n<50){clearResult(lang==="ar"?"عيّنات صالحة قليلة لهذا المحور — لا نتائج معروضة.":"Too few valid samples for this axis — no results shown.");return}
+ const dur=rows[n-1].ts-rows[0].ts;
+ const dtsAll=[];for(let i=1;i<n;i++){const d=rows[i].ts-rows[i-1].ts;if(d>0)dtsAll.push(d)}
+ const fs=1/Math.max(1e-9,median(dtsAll)||dur/Math.max(1,n-1));
+ const sp=rows.map(r=>r.sp[ax]), gyRaw=rows.map(r=>r.gy[ax]);
+ const smoothMs=+$("#smooth").value, w=Math.max(1,Math.round(smoothMs/1000*fs));
+ const gy=movingAvg(gyRaw,w);
+ let se=0,ae=0,bias=0,spSq=0;for(let i=0;i<n;i++){const e=sp[i]-gy[i];se+=e*e;ae+=Math.abs(e);bias+=e;spSq+=sp[i]*sp[i]}
+ const rmse=Math.sqrt(se/n),mae=ae/n,biasM=bias/n,spRms=Math.sqrt(spSq/n);
+ // steady-state bias only where setpoint is near zero and stable
+ let steadyBias=null;{let sb=0,sc=0;const winS=Math.max(1,Math.round(0.02*fs));
+  for(let i=winS;i<n;i++){if(Math.abs(sp[i])<30&&Math.abs(sp[i]-sp[i-winS])<10){sb+=sp[i]-gy[i];sc++}}
+  if(sc>Math.max(50,n*0.02))steadyBias=sb/sc}
+ // steps: change over 50 ms (catches RC ramps), sustained + still-held check, prefix sums
+ const th=Math.min(1000,Math.max(30,+$("#stepTh").value||150));
+ const pref=new Float64Array(n+1);for(let i=0;i<n;i++)pref[i+1]=pref[i]+sp[i];
+ const segMean=(x,y)=>{x=Math.max(0,x);y=Math.min(n,Math.max(x+1,y));return(pref[y]-pref[x])/(y-x)};
+ const ms=v=>Math.round(v/1000*fs);
+ const stepIdx=[];let lastStep=-1e9,lastTry=-1e9;
+ for(let i=ms(50);i<n-ms(160);i++){
+  if(Math.abs(sp[i]-sp[i-ms(50)])<=th)continue;
+  if(rows[i].ts-lastStep<0.45||rows[i].ts-lastTry<0.05)continue;
+  lastTry=rows[i].ts;
+  const before=segMean(i-ms(130),i-ms(50)),after=segMean(i+ms(80),i+ms(150));
+  const held=segMean(i+ms(150),i+ms(220));
+  if(Math.abs(after-before)>th&&Math.abs(held-after)<0.45*Math.abs(after-before)){
+   let onset=i;for(let j=Math.max(0,i-ms(60));j<=i+ms(60);j++){if(Math.abs(sp[j]-before)>0.1*Math.abs(after-before)){onset=j;break}}
+   stepIdx.push({i:onset,before,after,amp:after-before});lastStep=rows[i].ts;i+=ms(300)}}
+ const bins=61,binMs=5,curves=[];
+ const prefGy=new Float64Array(n+1);for(let i=0;i<n;i++)prefGy[i+1]=prefGy[i]+gy[i];
+ for(const st of stepIdx){const b0=Math.max(0,st.i-ms(80)),b1=Math.max(b0+1,st.i-ms(10));
+  const base=(prefGy[b1]-prefGy[b0])/(b1-b0);const curve=[];let ok=true;
+  for(let b=0;b<bins;b++){const idx=st.i+Math.round(b*binMs/1000*fs);if(idx>=n){ok=false;break}curve.push((gy[idx]-base)/st.amp)}
+  if(ok&&curve.every(isFinite))curves.push(curve)}
+ let stepCurve=null,overshoot=null,peakMs=null,riseMs=null,settleMs=null,delay50=null,undershoot=false,notSettled=false;
+ if(curves.length){stepCurve=[];for(let b=0;b<bins;b++)stepCurve.push(median(curves.map(c=>c[b])));
+  let pk=-1e9,pki=0;stepCurve.forEach((v,b)=>{if(v>pk){pk=v;pki=b}});
+  overshoot=Math.max(0,pk-1);undershoot=pk<0.95;peakMs=overshoot>0.02?pki*binMs:null;
+  const cross=lvl=>{for(let b=1;b<bins;b++)if(stepCurve[b-1]<lvl&&stepCurve[b]>=lvl)return b*binMs;return null};
+  const t10=cross(0.1),t90=cross(0.9);delay50=cross(0.5);riseMs=(t10!=null&&t90!=null)?t90-t10:null;
+  settleMs=0;for(let b=0;b<bins;b++)if(stepCurve[b]<0.9||stepCurve[b]>1.1)settleMs=b*binMs;
+  notSettled=Math.abs(stepCurve[bins-1]-1)>0.1}
+ // response delay: step 50% time when steps exist (honest), else gated signal correlation
+ let lagMs=delay50,lagCorr=null;
+ if(lagMs==null&&spRms>20){const step=Math.max(1,Math.floor(n/20000));const A=[],B=[];
+  for(let i=0;i<n;i+=step){A.push(sp[i]);B.push(gy[i])}
+  const maxLag=Math.max(1,Math.round(0.08*fs/step));let best=-2,bl=0;const mA=mean(A),mB=mean(B);
+  for(let lag=0;lag<=maxLag;lag++){let num=0,da=0,db=0;
+   for(let i=0;i<A.length-lag;i++){const x=A[i]-mA,y=B[i+lag]-mB;num+=x*y;da+=x*x;db+=y*y}
+   const c=num/Math.max(1e-12,Math.sqrt(da*db));if(c>best){best=c;bl=lag}}
+  lagCorr=best;if(best>0.35)lagMs=bl*step/fs*1000}
+ // noise residual & spectrum (segments spread across whole log, Nyquist-capped)
+ const slow=movingAvg(gyRaw,Math.max(3,Math.round(0.021*fs)));
+ const resid=gyRaw.map((v,i)=>v-slow[i]);
+ let noiseSq=0;for(const v of resid)noiseSq+=v*v;const noiseRms=Math.sqrt(noiseSq/n);
+ let spec=null,peakHz=null,bands=null;const nyq=fs/2,specMax=Math.min(500,nyq);
+ const segLen=Math.min(4096,Math.pow(2,Math.floor(Math.log2(Math.max(256,n)))));
+ if(n>=512&&fs>240){const acc=new Array(segLen/2).fill(0);let segs=0;
+  const maxStart=n-segLen,segCount=Math.min(24,Math.max(1,Math.floor(maxStart/(segLen/2))+1));
+  for(let k=0;k<segCount;k++){const start=segCount===1?0:Math.floor(maxStart*k/(segCount-1));
+   const re=new Array(segLen),im=new Array(segLen).fill(0);
+   for(let i=0;i<segLen;i++){const hann=0.5-0.5*Math.cos(2*Math.PI*i/(segLen-1));re[i]=resid[start+i]*hann}
+   fft(re,im);for(let j=0;j<segLen/2;j++)acc[j]+=re[j]*re[j]+im[j]*im[j];segs++}
+  spec=acc.map((v,k)=>({hz:k*fs/segLen,p:v/Math.max(1,segs)}));
+  const inBand=spec.filter(x=>x.hz>=30&&x.hz<=specMax);
+  const maxP=inBand.length?Math.max(...inBand.map(x=>x.p)):0;
+  if(inBand.length&&maxP>1e-9){peakHz=inBand.reduce((x,y)=>y.p>x.p?y:x).hz;
+   const tot=inBand.reduce((x,y)=>x+y.p,0);
+   bands=[[30,80],[80,200],[200,500]].filter(([lo])=>lo<specMax)
+    .map(([lo,hi])=>({lo,hi:Math.min(hi,specMax),pct:100*spec.filter(x=>x.hz>=lo&&x.hz<=Math.min(hi,specMax)).reduce((x,y)=>x+y.p,0)/tot}))}}
+ // motors: detect scale once, saturation = % of motor samples at >=98% of range
+ let satPct=null,thrBands=null,satScale=null;
+ if(data.hasMotor){let mx=-Infinity,mn=Infinity,tot=0;
+  for(const r of rows)for(const m of r.mot)if(isFinite(m)){tot++;if(m>mx)mx=m;if(m<mn)mn=m}
+  if(tot){let loR,hiR;
+   if(mx<=1.05){loR=0;hiR=1;satScale="0–1"}else if(mx<=110){loR=0;hiR=100;satScale="0–100"}
+   else if(mx<=1100){loR=0;hiR=1000;satScale="0–1000"}
+   else if(mn>=900){loR=1000;hiR=2000;satScale="1000–2000"}
+   else{loR=48;hiR=2047;satScale="DSHOT 48–2047"}
+   const thrSat=loR+0.98*(hiR-loR);let sat=0;
+   for(const r of rows)for(const m of r.mot)if(isFinite(m)&&m>=thrSat)sat++;
+   satPct=100*sat/tot}}
+ // throttle bands: fixed % bands for rc 1000-2000 / 0-1, else observed range; single pass
+ const thrVals=rows.map(r=>{if(isFinite(r.thr))return r.thr;
+  if(data.hasMotor){const mv=r.mot.filter(isFinite);return mv.length?mean(mv):NaN}return NaN});
+ {let lo=Infinity,hi=-Infinity,cnt=0;for(const v of thrVals)if(isFinite(v)){cnt++;if(v<lo)lo=v;if(v>hi)hi=v}
+  if(cnt>50&&hi>lo){let edges;
+   if(lo>=900&&hi<=2100)edges=[1000,1200,1400,1600,1800,2000];
+   else if(lo>=-0.05&&hi<=1.05)edges=[0,0.2,0.4,0.6,0.8,1];
+   else edges=[0,1,2,3,4,5].map(k=>lo+(hi-lo)*k/5);
+   const acc=edges.slice(0,5).map(()=>({count:0,sq:0}));
+   for(let i=0;i<n;i++){const v=thrVals[i];if(!isFinite(v))continue;
+    let b=edges.findIndex((e,k)=>k<5&&v>=e&&(k===4?v<=edges[5]:v<edges[k+1]));
+    if(b<0)b=v<edges[0]?0:4;acc[b].count++;acc[b].sq+=resid[i]*resid[i]}
+   thrBands=acc.map((x,k)=>({lo:edges[k],hi:edges[k+1],count:x.count,noise:x.count?Math.sqrt(x.sq/x.count):null}))}}
+ // score with declared deductions
+ const ded=[];let score=100;
+ const add=(pts,ar,en)=>{if(pts>0.5){score-=pts;ded.push({pts,ar,en})}};
+ if(spRms<5)add(45,"لا حركة setpoint كافية في السجل — الدرجة غير موثوقة","Not enough setpoint motion in log — score unreliable");
+ if(overshoot!=null)add(Math.min(30,Math.max(0,(overshoot-0.05))*120),`تجاوز خطوة ${fmt(overshoot*100,1)}٪`,`Step overshoot ${fmt(overshoot*100,1)}%`);
+ else add(12,"لا خطوات كافية لقياس التجاوز","Not enough steps to measure overshoot");
+ if(lagMs!=null)add(Math.min(20,Math.max(0,lagMs-55)*0.5),`استجابة 50٪ عند ${fmt(lagMs,1)}ms`,`50% response at ${fmt(lagMs,1)} ms`);
+ const rmseRatio=spRms>5?rmse/spRms:Math.min(1,rmse/100);
+ add(Math.min(25,Math.max(0,rmseRatio-0.08)*90),`خطأ تتبّع نسبي ${fmt(rmseRatio*100,1)}٪`,`Relative tracking error ${fmt(rmseRatio*100,1)}%`);
+ add(Math.min(20,Math.max(0,noiseRms-6)*0.9),`ضوضاء جايرو ${fmt(noiseRms,1)} °/ث`,`Gyro noise ${fmt(noiseRms,1)} °/s`);
+ if(satPct!=null)add(Math.min(15,satPct*0.8),`تشبّع محركات ${fmt(satPct,1)}٪ من عيّنات المحركات`,`Motor saturation ${fmt(satPct,1)}% of motor samples`);
+ score=Math.max(0,Math.round(score));
+ result={ax,n,dur,fs,rmse,mae,bias:biasM,steadyBias,spRms,rmseRatio,lagMs,lagCorr,stepCount:curves.length,stepCurve,overshoot,undershoot,notSettled,peakMs,riseMs,settleMs,delay50,noiseRms,spec,peakHz,bands,specMax,satPct,satScale,thrBands,score,ded,sp,gy,src:srcKind};
+ showParseMsg();
+ logEv(`تحليل محور ${["Roll","Pitch","Yaw"][ax]}: درجة ${score}، RMSE ${fmt(rmse,0)}، استجابة50٪ ${lagMs==null?'—':fmt(lagMs,1)+'ms'}، خطوات ${curves.length}`,
+       `Analyzed ${["Roll","Pitch","Yaw"][ax]}: score ${score}, RMSE ${fmt(rmse,0)}, 50% resp ${lagMs==null?'—':fmt(lagMs,1)+' ms'}, steps ${curves.length}`);
+ renderAll();
+}
+function recommendations(){
+ const r=result,axName=["roll","pitch","yaw"][r.ax],isYaw=r.ax===2;
+ const raw={P:$("#pP").value,I:$("#pI").value,D:$("#pD").value,F:$("#pF").value};
+ const lim={P:200,I:200,D:200,F:300};const cur={};let valid=true;
+ for(const k of["P","I","D","F"]){const v=Number(raw[k]);
+  if(raw[k]===""||!isFinite(v)||v<0||v>lim[k]||Math.round(v)!==v)valid=false;cur[k]=isFinite(v)?Math.round(v):0}
+ const recs=[];let nP=cur.P,nI=cur.I,nD=cur.D,nF=cur.F;
+ const noisy=r.noiseRms>14,saturated=r.satPct!=null&&r.satPct>8,stepsOk=r.stepCount>=3;
+ const bump=(v,pct)=>Math.max(v+1,Math.round(v*(1+pct)));
+ if(!valid)recs.push({k:"bad",ar:"قيم PID غير صالحة (فارغة/سالبة/عشرية/خارج الحد) — لن يُولَّد CLI حتى تُدخل قيمك الحالية الصحيحة كأعداد صحيحة.",en:"Invalid PID values (empty/negative/decimal/out of range) — no CLI will be generated until you enter your real current integer values."});
+ else if(r.overshoot!=null&&r.overshoot>0.15&&stepsOk){
+  if(isYaw){nP=Math.max(0,Math.round(cur.P*0.9));recs.push({k:"",ar:`تجاوز ياو ${fmt(r.overshoot*100,0)}٪: خفّض P ‏10٪ (D الياو يبقى 0 عادة في الكواد العادي، وتجاوز بداية الحركة قد يكون من Feedforward مرتفع).`,en:`Yaw overshoot ${fmt(r.overshoot*100,0)}%: lower P 10% (yaw D normally stays 0 on a quad; early-move overshoot may be excess feedforward).`})}
+  else if(noisy){nP=Math.max(0,Math.round(cur.P*0.9));recs.push({k:"bad",ar:`تجاوز ${fmt(r.overshoot*100,0)}٪ مع ضوضاء عالية (${fmt(r.noiseRms,0)} °/ث): لا ترفع D الآن — خفّض P ‏10٪ وعالج الضوضاء (مراوح/فلاتر/رنين)، لأن D على إشارة صاخبة يسخّن المحركات.`,en:`Overshoot ${fmt(r.overshoot*100,0)}% with high noise (${fmt(r.noiseRms,0)} °/s): do not raise D yet — lower P 10% and fix noise (props/filters/resonance); D on a noisy signal heats motors.`})}
+  else{nD=bump(cur.D,0.12);recs.push({k:"",ar:`تجاوز ${fmt(r.overshoot*100,0)}٪${r.peakMs?" (ذروة عند "+fmt(r.peakMs,0)+"ms)":""}: ارفع D ‏12٪ لزيادة التخميد — تغيير واحد فقط، وإن سخنت المحركات ارجع وخفّض P بدلاً منه.`,en:`Overshoot ${fmt(r.overshoot*100,0)}%${r.peakMs?" (peak at "+fmt(r.peakMs,0)+" ms)":""}: raise D 12% for damping — one change only; if motors heat up, revert and lower P instead.`})}}
+ else if(r.overshoot!=null&&r.overshoot<0.02&&r.lagMs!=null&&r.lagMs>85&&stepsOk&&!noisy&&!saturated){
+  nF=bump(cur.F,0.15);
+  recs.push({k:"",ar:`استجابة بطيئة بلا تجاوز (50٪ عند ${fmt(r.lagMs,0)}ms): ارفع Feedforward ‏15٪ فقط كتغيير واحد، وراقب ظهور تجاوز.`,en:`Slow response with no overshoot (50% at ${fmt(r.lagMs,0)} ms): raise feedforward 15% only, as a single change, and watch for overshoot.`})}
+ else if(r.steadyBias!=null&&Math.abs(r.steadyBias)>12&&!saturated){
+  nI=bump(cur.I,0.15);recs.push({k:"",ar:`انحياز مستقر ${fmt(r.steadyBias,0)} °/ث في مقاطع setpoint قريب من الصفر: ارفع I ‏15٪ كتغيير واحد (بعد التأكد من معايرة الجايرو).`,en:`Steady bias ${fmt(r.steadyBias,0)} °/s in near-zero setpoint segments: raise I 15% as a single change (after checking gyro calibration).`})}
+ if(noisy)recs.push({k:"bad",ar:`ضوضاء جايرو عالية ${fmt(r.noiseRms,0)} °/ث وقمة طيف عند ${r.peakHz?fmt(r.peakHz,0)+" Hz":"—"}: افحص المراوح والمحامل وتثبيت FC، وراجع فلاتر الجايرو/D-term قبل أي رفع D.`,en:`High gyro noise ${fmt(r.noiseRms,0)} °/s, spectrum peak at ${r.peakHz?fmt(r.peakHz,0)+" Hz":"—"}: check props, bearings and FC mounting, review gyro/D-term filters before raising D.`});
+ if(saturated)recs.push({k:"bad",ar:`تشبّع محركات ${fmt(r.satPct,1)}٪ من عيّنات المحركات: PID بلا سلطة كاملة عند الحد — خفّف الوزن/المراوح أو المعدلات، ولا ترفع KV/بطارية إلا ضمن تصنيف المحرك وESC.`,en:`Motor saturation ${fmt(r.satPct,1)}% of motor samples: PID has no full authority at the limit — reduce weight/props or rates; only raise KV/battery within motor and ESC ratings.`});
+ if(r.stepCount<3)recs.push({k:"",ar:`خطوات مكتشفة قليلة (${r.stepCount}): نتيجة استجابة الخطوة غير موثوقة ولا تُبنى عليها توصية — طِر حركات حادة منفصلة لكل محور مع إمساك ~نصف ثانية.`,en:`Few steps detected (${r.stepCount}): step-response is unreliable and no recommendation is built on it — fly sharp separate moves per axis, holding ~half a second.`});
+ if(r.undershoot)recs.push({k:"",ar:"الجايرو لم يصل إلى هدف الخطوة (ذروة المنحنى دون 95٪) — قد يكون P/Feedforward منخفضاً أو تشبّعاً أو إمساكاً قصيراً.",en:"Gyro never reached the step target (curve peak below 95%) — possibly low P/feedforward, saturation, or too-short holds."});
+ if(valid&&!recs.length)recs.push({k:"good",ar:`الضبط متوازن على هذا السجل: تجاوز ${r.overshoot==null?"—":fmt(r.overshoot*100,0)+"٪"}، استجابة 50٪ ${r.lagMs==null?"—":fmt(r.lagMs,0)+"ms"}، ضوضاء ${fmt(r.noiseRms,0)} °/ث. لا تغيير مقترح.`,en:`Tune looks balanced on this log: overshoot ${r.overshoot==null?"—":fmt(r.overshoot*100,0)+"%"}, 50% response ${r.lagMs==null?"—":fmt(r.lagMs,0)+" ms"}, noise ${fmt(r.noiseRms,0)} °/s. No change suggested.`});
+ const next={P:nP,I:nI,D:nD,F:nF};
+ let cli;
+ if(!valid)cli="# ⚠️ enter your real current PID values first / أدخل قيم PID الحالية الصحيحة أولاً";
+ else{const changed=["P","I","D","F"].filter(k=>next[k]!==cur[k]);
+  const name={P:"p",I:"i",D:"d",F:"f"};
+  cli=[`# ${axName} — Programmer Mortada PID Lab (backup first: diff all; props off)`,
+   ...(r.src==="sample"?["# ⚠️ SYNTHETIC SAMPLE DATA — do not apply to a real quad"]:[]),
+   ...(changed.length?changed.map(k=>`set ${name[k]}_${axName} = ${next[k]}`):["# no change suggested"]),
+   ...(changed.length?["save"]:[])].join("\n")}
+ return{recs,cli,cur,next,valid};
+}
+// ---------- rendering ----------
+function setupCanvas(cv){const dpr=Math.min(2,window.devicePixelRatio||1);const w=cv.clientWidth||600,h=cv.clientHeight||260;
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=w*dpr;cv.height=h*dpr}
+ const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return{ctx,w,h}}
+function axesDraw(ctx,w,h,pad){ctx.strokeStyle="rgba(255,255,255,.14)";ctx.lineWidth=1;ctx.beginPath();
+ for(let i=0;i<=4;i++){const y=pad+(h-2*pad)*i/4;ctx.moveTo(pad,y);ctx.lineTo(w-pad,y)}ctx.stroke()}
+const animTokens=new WeakMap();
+function animateDraw(cv,fn){const tok=(animTokens.get(cv)||0)+1;animTokens.set(cv,tok);
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches){fn(1);return}
+ const t0=performance.now();const step=t=>{if(animTokens.get(cv)!==tok)return;
+  const p=Math.min(1,(t-t0)/700);fn(p);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function drawTrace(){const cv=$("#traceCv");if(!result){const{ctx,w,h}=setupCanvas(cv);ctx.clearRect(0,0,w,h);return}
+ const{sp,gy}=result;const n=sp.length,step=Math.max(1,Math.floor(n/1200));
+ let mx=10;for(let i=0;i<n;i+=step)mx=Math.max(mx,Math.abs(sp[i]),Math.abs(gy[i]));
+ animateDraw(cv,p=>{const{ctx,w,h}=setupCanvas(cv);const pad=34;axesDraw(ctx,w,h,pad);
+  ctx.fillStyle="#9aa7c7";ctx.font="11px system-ui";ctx.fillText(fmt(mx,0)+" °/s",4,pad);ctx.fillText("-"+fmt(mx,0),4,h-pad+4);
+  const line=(arr,color)=>{ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.beginPath();let started=false;
+   const upto=Math.floor(n*p);for(let i=0;i<upto;i+=step){const x=pad+(w-2*pad)*i/(n-1),y=h/2-(arr[i]/mx)*(h/2-pad);
+    if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y)}ctx.stroke()};
+  line(sp,"#22d3ee");line(gy,"#fb923c")})}
+function drawStep(){const cv=$("#stepCv");const r=result;
+ if(!r||!r.stepCurve){const{ctx,w,h}=setupCanvas(cv);ctx.clearRect(0,0,w,h);ctx.fillStyle="#9aa7c7";ctx.font="13px system-ui";ctx.fillText(lang==="ar"?"لا خطوات كافية":"Not enough steps",20,40);return}
+ animateDraw(cv,p=>{const{ctx,w,h}=setupCanvas(cv);const pad=36;axesDraw(ctx,w,h,pad);
+  const yMax=Math.max(1.45,Math.max(...r.stepCurve)*1.08),yMin=Math.min(-0.15,Math.min(...r.stepCurve)*1.1);const Y=v=>pad+(yMax-v)/(yMax-yMin)*(h-2*pad);
+  ctx.strokeStyle="rgba(52,211,153,.7)";ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(pad,Y(1));ctx.lineTo(w-pad,Y(1));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#9aa7c7";ctx.font="11px system-ui";ctx.fillText("1.0",8,Y(1)+4);ctx.fillText("0",14,Y(0)+4);ctx.fillText("300 ms",w-58,h-10);
+  ctx.strokeStyle="#fb923c";ctx.lineWidth=2.4;ctx.beginPath();
+  const upto=Math.max(2,Math.floor(r.stepCurve.length*p));
+  for(let b=0;b<upto;b++){const x=pad+(w-2*pad)*b/(r.stepCurve.length-1),y=Y(r.stepCurve[b]);b?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+  ctx.stroke()})}
+function drawSpec(){const cv=$("#specCv");const r=result;
+ if(!r||!r.spec){const{ctx,w,h}=setupCanvas(cv);ctx.clearRect(0,0,w,h);ctx.fillStyle="#9aa7c7";ctx.font="13px system-ui";
+  ctx.fillText(lang==="ar"?"الطيف يحتاج معدل تسجيل أعلى من 240Hz وعيّنات كافية":"Spectrum needs sample rate above 240 Hz and enough samples",20,40);return}
+ const xMax=Math.max(60,r.specMax||500);const pts=r.spec.filter(s=>s.hz>=25&&s.hz<=xMax);
+ const maxP=Math.max(...pts.map(s=>s.p),1e-12);
+ animateDraw(cv,p=>{const{ctx,w,h}=setupCanvas(cv);const pad=36;axesDraw(ctx,w,h,pad);
+  ctx.fillStyle="#9aa7c7";ctx.font="11px system-ui";ctx.fillText("30 Hz",pad,h-10);ctx.fillText(fmt(xMax,0)+" Hz",w-62,h-10);
+  if(r.peakHz)ctx.fillText(fmt(r.peakHz,0)+" Hz",Math.min(w-70,pad+(w-2*pad)*(r.peakHz-25)/(xMax-25)),pad-8);
+  ctx.strokeStyle="#22d3ee";ctx.lineWidth=2;ctx.beginPath();let started=false;
+  const upto=Math.max(2,Math.floor(pts.length*p));
+  for(let i=0;i<upto;i++){const s=pts[i];const x=pad+(w-2*pad)*(s.hz-25)/(xMax-25);
+   const db=10*Math.log10(s.p/maxP+1e-12);const y=pad+Math.min(1,Math.max(0,-db/60))*(h-2*pad);
+   if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y)}
+  ctx.stroke();
+  ctx.strokeStyle="rgba(251,146,60,.8)";ctx.setLineDash([4,4]);
+  if(r.peakHz){const x=pad+(w-2*pad)*(r.peakHz-25)/(xMax-25);ctx.beginPath();ctx.moveTo(x,pad);ctx.lineTo(x,h-pad);ctx.stroke()}ctx.setLineDash([])})}
+function renderRecs(){if(!result)return;const rec=recommendations();
+ $("#recs").innerHTML=rec.recs.map(x=>`<div class="rec ${x.k}">${esc(lang==="ar"?x.ar:x.en)}</div>`).join("")+
+  `<div class="tblwrap"><table><tr><th></th><th class="num">P</th><th class="num">I</th><th class="num">D</th><th class="num">FF</th></tr>
+  <tr><td>${lang==="ar"?"الحالي":"Current"}</td><td class="num">${rec.cur.P}</td><td class="num">${rec.cur.I}</td><td class="num">${rec.cur.D}</td><td class="num">${rec.cur.F}</td></tr>
+  <tr><td>${lang==="ar"?"المقترح":"Suggested"}</td><td class="num">${rec.next.P}</td><td class="num">${rec.next.I}</td><td class="num">${rec.next.D}</td><td class="num">${rec.next.F}</td></tr></table></div>`;
+ $("#cli").textContent=rec.cli}
+function renderAll(){if(!result)return;const r=result,t=T[lang];renderKpis();
+ $("#scoreNum").textContent=r.score;$("#gaugeArc").style.strokeDashoffset=339.3*(1-r.score/100);
+ $("#gaugeArc").style.stroke=r.score>=75?"#34d399":r.score>=50?"#fbbf24":"#fb7185";
+ $("#deduct").innerHTML=r.ded.length?r.ded.map(d=>`<div><b>−${fmt(d.pts,1)}</b> ${esc(lang==="ar"?d.ar:d.en)}</div>`).join(""):
+  `<div>${lang==="ar"?"لا خصومات — كل القياسات ضمن الحدود المعلنة.":"No deductions — all measurements within declared limits."}</div>`;
+ renderRecs();
+ $("#stepStats").innerHTML=r.stepCurve?`<div class="tblwrap"><table>
+  <tr><td>${lang==="ar"?"خطوات":"Steps"}</td><td class="num">${r.stepCount}</td><td>${lang==="ar"?"التجاوز":"Overshoot"}</td><td class="num">${fmt(r.overshoot*100,1)} %</td></tr>
+  <tr><td>${lang==="ar"?"زمن الذروة":"Peak time"}</td><td class="num">${r.peakMs==null?"—":fmt(r.peakMs,0)+" ms"}</td><td>${lang==="ar"?"صعود 10–90٪":"Rise 10–90%"}</td><td class="num">${r.riseMs==null?"—":fmt(r.riseMs,0)+" ms"}</td></tr>
+  <tr><td>${lang==="ar"?"تأخير 50٪":"50% delay"}</td><td class="num">${r.delay50==null?"—":fmt(r.delay50,0)+" ms"}</td><td>${lang==="ar"?"استقرار ±10٪":"Settle ±10%"}</td><td class="num">${r.notSettled?">300 ms ("+(lang==="ar"?"لم يستقر":"not settled")+")":fmt(r.settleMs,0)+" ms"}</td></tr></table></div>`
+  :`<div class="empty">${lang==="ar"?"لا خطوات فوق العتبة — طِر حركات حادة أو اخفض العتبة.":"No steps above threshold — fly sharp moves or lower the threshold."}</div>`;
+ $("#bands").innerHTML=r.bands?r.bands.map(b=>`<div class="bar-row"><span class="nm">${b.lo}–${b.hi} Hz</span><div class="track"><div class="fill" style="width:${Math.min(100,b.pct)}%"></div></div><span class="val">${fmt(b.pct,1)}%</span></div>`).join(""):"";
+ $("#thrOut").innerHTML=r.thrBands?r.thrBands.map(b=>{const mx=Math.max(...r.thrBands.map(x=>x.noise||0),1);
+   const dec=b.hi<=1.05?2:0;return `<div class="bar-row"><span class="nm">${fmt(b.lo,dec)}–${fmt(b.hi,dec)} (${b.count.toLocaleString("en-US")})</span><div class="track"><div class="fill" style="width:${b.noise?100*b.noise/mx:0}%"></div></div><span class="val">${b.noise==null?"—":fmt(b.noise,1)+" °/s"}</span></div>`}).join("")+
+   (r.satPct!=null?`<p class="hint">${lang==="ar"?`تشبّع المحركات (≥98٪ من مدى ${r.satScale||""}، من عيّنات المحركات)`:`Motor saturation (≥98% of ${r.satScale||""} range, of motor samples)`}: <b>${fmt(r.satPct,1)}%</b></p>`:"")
+  :`<div class="empty">${lang==="ar"?"لا أعمدة خانق/محركات في هذا السجل.":"No throttle/motor columns in this log."}</div>`;
+ drawTrace();drawStep();drawSpec();renderSnap();
+}
+function renderSnap(){let snap=null;try{snap=JSON.parse(store.get("pidlab-snap")||"null")}catch(e){}
+ if(!snap||!result){$("#snapOut").innerHTML=snap?`<p class="hint">${lang==="ar"?"لقطة محفوظة":"Saved snapshot"}: ${esc(snap.axis)} · ${lang==="ar"?"درجة":"score"} ${esc(snap.score)}${snap.src==="sample"?(lang==="ar"?" · عيّنة اصطناعية":" · synthetic"):""}</p>`:"";return}
+ if(snap.axis!==["Roll","Pitch","Yaw"][result.ax]){$("#snapOut").innerHTML=`<p class="hint">⚠️ ${lang==="ar"?`اللقطة لمحور ${esc(snap.axis)} والنتيجة الحالية لمحور آخر — لا مقارنة بين محورين.`:`Snapshot is ${esc(snap.axis)} but current result is another axis — no cross-axis comparison.`}</p>`;return}
+ const r=result;const row=(label,a,b,unit,lower)=>{const d=b-a;const good=lower?d<0:d>0;
+  return `<tr><td>${label}</td><td class="num">${fmt(a,1)}${unit}</td><td class="num">${fmt(b,1)}${unit}</td><td class="num" style="color:${Math.abs(d)<0.05?"inherit":good?"#34d399":"#fb7185"}">${d>0?"+":""}${fmt(d,1)}${unit}</td></tr>`};
+ $("#snapOut").innerHTML=`<div class="tblwrap"><table><tr><th>${lang==="ar"?"مقارنة باللقطة":"vs snapshot"} (${esc(snap.axis)})</th><th class="num">${lang==="ar"?"قبل":"Before"}</th><th class="num">${lang==="ar"?"الآن":"Now"}</th><th class="num">Δ</th></tr>
+ ${row(lang==="ar"?"الدرجة":"Score",snap.score,r.score,"",false)}
+ ${row("RMSE",snap.rmse,r.rmse," °/s",true)}
+ ${snap.lagMs!=null&&r.lagMs!=null?row(lang==="ar"?"استجابة 50٪":"50% response",snap.lagMs,r.lagMs," ms",true):""}
+ ${snap.overshoot!=null&&r.overshoot!=null?row(lang==="ar"?"التجاوز":"Overshoot",snap.overshoot*100,r.overshoot*100," %",true):""}
+ ${row(lang==="ar"?"الضوضاء":"Noise",snap.noiseRms,r.noiseRms," °/s",true)}</table></div>`;
+}
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);logEv("نُزّل "+name,"Downloaded "+name)}
+// ---------- events ----------
+$("#langBtn").onclick=()=>setLang(lang==="ar"?"en":"ar");
+$("#analyzeBtn").onclick=()=>{try{data=parseCSV($("#csv").value);srcKind="paste";updateSrcChip();analyze()}catch(e){clearResult(e.message);logEv("فشل التحليل: "+e.message,"Analysis failed: "+e.message)}};
+$("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;
+ if(f.size>60*1024*1024){clearResult(lang==="ar"?"الملف أكبر من 60MB — قصّ السجل من Blackbox Explorer أولاً.":"File over 60 MB — trim the log in Blackbox Explorer first.");return}
+ f.text().then(txt=>{try{data=parseCSV(txt);srcKind="file";window._fileName=f.name;updateSrcChip();$("#csv").value="";analyze()}catch(err){clearResult(err.message)}})
+ .catch(()=>clearResult(lang==="ar"?"تعذّرت قراءة الملف.":"Could not read the file."))};
+$("#sampleBtn").onclick=()=>{data=sampleData();srcKind="sample";updateSrcChip();$("#csv").value="";analyze();logEv("حُمّلت العيّنة الاصطناعية المعلَّمة","Loaded the labelled synthetic sample")};
+$("#sampleCsvBtn").onclick=()=>download("pid-lab-synthetic-sample.csv",sampleCSVText(),"text/csv");
+$("#axis").addEventListener("change",()=>{const d=[["45","80","40","120"],["47","84","46","125"],["45","80","0","120"]][+$("#axis").value];
+ ["pP","pI","pD","pF"].forEach((id,i)=>$("#"+id).value=d[i]);if(data)analyze()});
+["smooth","stepTh"].forEach(id=>$("#"+id).addEventListener("change",()=>{if(data)analyze()}));
+["pP","pI","pD","pF"].forEach(id=>$("#"+id).addEventListener("input",()=>renderRecs()));
+$("#copyCli").onclick=async e=>{const btn=e.currentTarget,old=btn.textContent;
+ try{await navigator.clipboard.writeText($("#cli").textContent);btn.textContent=lang==="ar"?"✓ نُسخ":"✓ Copied";logEv("نُسخ CLI","CLI copied")}
+ catch(err){btn.textContent=lang==="ar"?"انسخ يدوياً":"Copy manually"}
+ setTimeout(()=>btn.textContent=old,1800)};
+$("#snapBtn").onclick=()=>{if(!result)return;const r=result;
+ store.set("pidlab-snap",JSON.stringify({axis:["Roll","Pitch","Yaw"][r.ax],score:r.score,rmse:r.rmse,lagMs:r.lagMs,overshoot:r.overshoot,noiseRms:r.noiseRms,src:r.src,at:Date.now()}));
+ logEv("حُفظت لقطة للمقارنة","Snapshot saved");renderSnap()};
+$("#expJson").onclick=()=>{if(!result)return;const r=result;const{sp,gy,spec,stepCurve,...rest}=r;
+ download("pid-tuning-report.json",JSON.stringify({project:"Drone FPV PID Tuning Lab",by:"Programmer Mortada / المبرمج مرتضى",source:srcKind,axis:["roll","pitch","yaw"][r.ax],...rest,stepCurve,recommendation:recommendations()},null,2),"application/json")};
+$("#expCsv").onclick=()=>{if(!result)return;const r=result;
+ const rows=[["metric","value"],["source",r.src||srcKind],["axis",["roll","pitch","yaw"][r.ax]],["samples",r.n],["duration_s",r.dur.toFixed(2)],["sample_rate_hz",r.fs.toFixed(0)],["score",r.score],["rmse_deg_s",r.rmse.toFixed(1)],["response50_ms",r.lagMs==null?"":r.lagMs.toFixed(1)],["steps",r.stepCount],["overshoot_pct",r.overshoot==null?"":(r.overshoot*100).toFixed(1)],["noise_rms_deg_s",r.noiseRms.toFixed(1)],["peak_hz",r.peakHz==null?"":r.peakHz.toFixed(0)],["motor_saturation_pct",r.satPct==null?"":r.satPct.toFixed(1)]];
+ download("pid-tuning-summary.csv",rows.map(x=>x.join(",")).join("\n"),"text/csv")};
+let rzT;window.addEventListener("resize",()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(result){drawTrace();drawStep();drawSpec()}},200)});
+// ---------- Sabouna assistant ----------
+const sabHistory=[];
+function sabAdd(text,me){const d=document.createElement("div");d.className="msg "+(me?"me":"bot");d.textContent=text;$("#sabMsgs").appendChild(d);$("#sabMsgs").scrollTop=1e9;return d}
+function renderQuick(){const q=lang==="ar"?["ما هذا المشروع؟","اشرح لوحة التحكم","ما نتيجة بياناتي؟","كيف أصدّر CSV؟"]:["What is this project?","Explain the dashboard","What do my data say?","How do I export CSV?"];
+ $("#sabQuick").innerHTML=q.map(x=>`<button type="button">${esc(x)}</button>`).join("");
+ $$("#sabQuick button").forEach(b=>b.onclick=()=>sabAsk(b.textContent))}
+function sabLocal(q){const s=q.toLowerCase();const ar=lang==="ar";
+ if(/ما هذا المشروع|what is this project|عن المشروع|about this/.test(s))return ar?"هذا مختبر ضبط PID لمسيّرات FPV من المبرمج مرتضى: يحلّل سجل Blackbox CSV محلياً — تتبّع الجايرو، التأخير، استجابة الخطوة والتجاوز، طيف الضوضاء، تشبّع المحركات — ويقترح PID بقواعد معلنة مع CLI جاهز.":"This is Programmer Mortada's FPV PID Tuning Lab: it analyzes a Blackbox CSV locally — gyro tracking, lag, step response/overshoot, noise spectrum, motor saturation — and suggests PID with declared rules plus ready CLI.";
+ if(/لوحة|dashboard|مؤشر|score|درجة/.test(s))return ar?"لوحة التحكم: درجة ضبط بخصومات معلنة، RMSE خطأ التتبّع، زمن استجابة 50٪، تجاوز الخطوة، عدد الخطوات، ضوضاء الجايرو RMS، قمة الطيف، وتشبّع المحركات. كلها محسوبة من البيانات المعروضة (عيّنة اصطناعية موسومة أو سجلك).":"Dashboard: tune score with declared deductions, tracking RMSE, 50% step-response time, step overshoot, step count, gyro noise RMS, spectrum peak, motor saturation — all computed from the shown data (labelled sample or your log).";
+ if(/بياناتي|نتيجة بيانات|my data|my result|نتيجتي/.test(s)){if(!result)return ar?"لا بيانات محلَّلة بعد — ارفع سجل CSV أو جرّب العيّنة الاصطناعية المعلَّمة أولاً.":"No data analyzed yet — upload a CSV log or try the labelled synthetic sample first.";
+  const r=result;return ar?`${r.src==="sample"?"العيّنة الاصطناعية":"بياناتك"} (${["Roll","Pitch","Yaw"][r.ax]}): درجة ${r.score}/100، RMSE ${fmt(r.rmse,0)} °/ث، استجابة 50٪ ${r.lagMs==null?"—":fmt(r.lagMs,1)+"ms"}، تجاوز ${r.overshoot==null?"غير مقاس":fmt(r.overshoot*100,1)+"٪"} من ${r.stepCount} خطوة، ضوضاء ${fmt(r.noiseRms,1)} °/ث، قمة طيف ${r.peakHz?fmt(r.peakHz,0)+" Hz":"—"}، تشبّع ${r.satPct==null?"—":fmt(r.satPct,1)+"٪"}. راجع قسم التوصيات لسبب كل تغيير مقترح.`
+  :`${r.src==="sample"?"Synthetic sample":"Your data"} (${["Roll","Pitch","Yaw"][r.ax]}): score ${r.score}/100, RMSE ${fmt(r.rmse,0)} °/s, 50% response ${r.lagMs==null?"—":fmt(r.lagMs,1)+" ms"}, overshoot ${r.overshoot==null?"not measured":fmt(r.overshoot*100,1)+"%"} from ${r.stepCount} steps, noise ${fmt(r.noiseRms,1)} °/s, spectrum peak ${r.peakHz?fmt(r.peakHz,0)+" Hz":"—"}, saturation ${r.satPct==null?"—":fmt(r.satPct,1)+"%"}. See recommendations for each suggested change and its reason.`}
+ if(/csv|تصدير|export|blackbox|bbl/.test(s))return ar?"افتح ملف .bbl/.bfl في Betaflight Blackbox Explorer ثم File → Export CSV، وارفع الناتج هنا. هذا المشروع لا يفكّ الصيغة الثنائية مباشرة.":"Open the .bbl/.bfl in Betaflight Blackbox Explorer, File → Export CSV, upload the result here. This project does not decode the binary format directly.";
+ if(/تجاوز|overshoot|d term|رفع d/.test(s))return ar?"التجاوز يعني أن الجايرو تخطّى الهدف بعد قفزة العصا: يحتاج تخميداً أكثر (D أعلى) أو P أقل. إن كانت الضوضاء عالية فلا ترفع D — عالج المراوح والفلاتر أولاً حتى لا تسخن المحركات.":"Overshoot means gyro passed the target after a stick jump: it needs more damping (higher D) or less P. If noise is high, don't raise D — fix props/filters first so motors don't heat up.";
+ if(/تواصل|contact|mortada|مرتضى|من صنع|who made/.test(s))return ar?"صنعه المبرمج مرتضى. تواصل: إنستغرام @hd34، هاتف +17633422732 و+447576061496.":"Made by Programmer Mortada. Contact: Instagram @hd34, phone +17633422732 and +447576061496.";
+ if(/تأخير|استجابة|lag|response|تشبّع|saturat|خانق|throttle|ضوضاء|noise|طيف|spectrum/.test(s))
+  return ar?"استجابة 50٪ هي زمن وصول الجايرو لنصف قفزة العصا في وسيط الخطوات. تشبّع المحركات نسبة عيّنات المحركات عند ≥98٪ من مداها. طيف الضوضاء من gyroADC بعد الفلاتر حتى 500Hz أو Nyquist. اسأل «ما نتيجة بياناتي؟» لأرقام سجلك الحالي.":"50% response is when gyro reaches half the stick jump in the median step. Motor saturation is % of motor samples at ≥98% of range. Noise spectrum is gyroADC after filters, up to 500 Hz or Nyquist. Ask 'what do my data say?' for your current numbers.";
+ if(/cli|انسخ|copy|لقطة|snapshot|ارفع|upload|استخدم|how.*use/.test(s))
+  return ar?"ارفع CSV من قسم الإدخال، اختر المحور، أدخل PID الحالي، ثم انسخ CLI بعد حفظ diff all ونزع المراوح. احفظ لقطة قبل تغيير الضبط لتقارنها بالسجل التالي على نفس المحور.":"Upload CSV in the input section, pick the axis, enter current PID, then copy CLI after saving diff all with props off. Save a snapshot before changing the tune to compare with the next log on the same axis.";
+ if(/اسمك|من أنت|who are you|your name/.test(s))
+  return ar?"أنا صابونة AI 🔴، مساعد المبرمج مرتضى داخل هذا المشروع.":"I'm Sabouna AI 🔴, Programmer Mortada's assistant inside this project.";
+ return null}
+async function sabAsk(q){q=(q||"").trim();if(!q)return;sabAdd(q,true);$("#sabInput").value="";
+ const local=sabLocal(q);if(local){sabAdd(local,false);return} // local data never enters sent history
+ if(window._sabBusy)return;window._sabBusy=true;
+ const typing=sabAdd("",false);typing.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
+ try{const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),45000);
+  const r=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:ctrl.signal,
+   body:JSON.stringify({message:q,project:"Drone FPV PID Tuning Lab",lang,history:sabHistory.slice(-10)})});
+  const j=await r.json().catch(()=>({}));clearTimeout(to);
+  const reply=j.reply||j.error||(lang==="ar"?"مساعد صابونة غير متاح حالياً — أسئلة المشروع والبيانات ما تزال تعمل محلياً.":"Sabouna assistant is currently unavailable — project and data questions still work locally.");
+  typing.textContent=reply;if(j.reply)sabHistory.push({role:"user",content:q},{role:"assistant",content:reply});
+ }catch(e){typing.textContent=lang==="ar"?"مساعد صابونة غير متاح حالياً — أسئلة المشروع والبيانات ما تزال تعمل محلياً.":"Sabouna assistant is currently unavailable — project and data questions still work locally."}
+ window._sabBusy=false}
+$("#sabBtn").onclick=()=>{const open=$("#sabPanel").classList.toggle("hidden")===false;
+ $("#sabBtn").setAttribute("aria-expanded",String(open));if(open)$("#sabInput").focus();
+ if(!$("#sabMsgs").children.length)sabAdd(lang==="ar"?"أهلاً! أنا صابونة AI 🔴 اسألني عن المشروع أو بيانات سجلك.":"Hi! I'm Sabouna AI 🔴 Ask me about the project or your log data.",false)};
+$("#sabClose").onclick=()=>{$("#sabPanel").classList.add("hidden");$("#sabBtn").setAttribute("aria-expanded","false");$("#sabBtn").focus()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sabPanel").classList.contains("hidden"))$("#sabClose").click()});
+$("#sabSend").onclick=()=>sabAsk($("#sabInput").value);
+$("#sabInput").addEventListener("keydown",e=>{if(e.key==="Enter")sabAsk(e.target.value)});
+const pupils=$$(".pupil");let pupilRaf=false;
+document.addEventListener("pointermove",e=>{if(pupilRaf||matchMedia("(prefers-reduced-motion: reduce)").matches)return;pupilRaf=true;
+ requestAnimationFrame(()=>{pupilRaf=false;const b=$("#sabBtn").getBoundingClientRect();
+  const dx=Math.max(-3,Math.min(3,(e.clientX-(b.left+b.width/2))/60)),dy=Math.max(-3,Math.min(3,(e.clientY-(b.top+b.height/2))/60));
+  pupils.forEach(p=>p.style.transform=`translate(${dx}px,${dy}px)`)})});
+setLang(lang);
+data=sampleData();srcKind="sample";updateSrcChip();analyze();
+
+</script>
+</body></html>
