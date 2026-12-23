@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مختبر ضبط PID لمسيّرات FPV | Drone FPV PID Tuning Lab — المبرمج مرتضى</title>
-<meta name="description" content="Analyze real Betaflight Blackbox CSV logs in your browser: step response, overshoot, lag, gyro noise spectrum, motor saturation and transparent PID recommendations. By Programmer Mortada.">
+<title>مختبر ضبط PID لمسيّرات FPV | Drone FPV PID Tuning Lab — المطور مرتضى</title>
+<meta name="description" content="Analyze real Betaflight Blackbox CSV logs in your browser: step response, overshoot, lag, gyro noise spectrum, motor saturation and transparent PID recommendations. By Developer Mortada.">
 <style>
 :root{--bg:#060a14;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.13);--tx:#eef2ff;--mut:#9aa7c7;--acc:#22d3ee;--acc2:#fb923c;--grn:#34d399;--amb:#fbbf24;--red:#fb7185;--r:18px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);overflow-x:hidden}
@@ -127,7 +127,7 @@ const fmt=(v,d=1)=>v==null||!isFinite(v)?"—":Number(v).toLocaleString("en-US",
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let lang=["ar","en"].includes(store.get("pidlab-lang"))?store.get("pidlab-lang"):"ar";
 const T={
-ar:{dir:"rtl",langBtn:"English",title:'مختبر ضبط <span class="grad">PID لمسيّرات FPV</span>',subtitle:"هندسة طائرات مسيّرة — المبرمج مرتضى / Programmer Mortada",
+ar:{dir:"rtl",langBtn:"English",title:'مختبر ضبط <span class="grad">PID لمسيّرات FPV</span>',subtitle:"هندسة طائرات مسيّرة — المطور مرتضى / Developer Mortada",
 heroH:"حوّل سجل Blackbox إلى قرار ضبط محسوب",heroP:"ارفع CSV المُصدَّر من Betaflight Blackbox Explorer: يحسب المختبر محلياً تتبّع الجايرو لنقطة الضبط، زمن استجابة 50٪، استجابة الخطوة والتجاوز، طيف ضوضاء الجايرو بـFFT، وتشبّع المحركات — ثم يقترح تغييرات PID بقواعد معلنة. لا يغادر سجلك جهازك، ولا يُقدَّم أي رقم وهمي: العيّنة المدمجة مُعلَّمة صراحة كبيانات اصطناعية للتجربة.",
 chips:["استجابة خطوة حقيقية","FFT ضوضاء الجايرو","استجابة خطوة 50٪","تشبّع محركات","CLI جاهز للنسخ","تحليل محلي 100%"],
 kpi:["درجة الضبط","خطأ التتبّع RMSE","استجابة 50٪","تجاوز الخطوة","خطوات مكتشفة","ضوضاء الجايرو RMS","قمة الطيف","تشبّع المحركات"],
@@ -140,9 +140,9 @@ specH:"🌊 طيف ضوضاء الجايرو (FFT)",specHint:"طيف Welch لب�
 thrH:"🔋 الضوضاء حسب الخانق وتشبّع المحركات",thrHint:"ضوضاء الجايرو في كل شريحة خانق (من rcCommand[3] أو متوسط المحركات). ارتفاع حاد عند خانق عالٍ يشير لمراوح/محامل/رنين هيكل.",
 howH:"🧭 كيف تستخدمه خطوة بخطوة",logH:"🧾 سجل الأحداث",expJson:"تصدير تقرير JSON",expCsv:"تصدير ملخص CSV",
 how:`<ol><li>في Betaflight فعّل Blackbox بمعدل 1–2kHz على الأقل، وطِر 60–90 ثانية فيها حركات حادة منفصلة لكل محور (دفع كامل ثم تحرير).</li><li>افتح السجل في Blackbox Explorer وصدّره CSV، ثم ارفعه هنا.</li><li>اختر المحور واقرأ لوحة التحكم: RMSE والتأخير والتجاوز والضوضاء والتشبّع.</li><li>أدخل PID الحالي، راجع التوصية وسببها، وانسخ CLI بعد حفظ <b dir="ltr">diff all</b>.</li><li>غيّر شيئاً واحداً صغيراً، أعد الطيران بنفس الحركات، واحفظ لقطة من هذا التحليل قبل التغيير لتقارنها رقمياً بالسجل التالي.</li></ol><p>⚠️ حدود صادقة: التوصيات استدلالية من سجل واحد وليست ضبطاً تلقائياً مضموناً؛ جودة النتيجة رهينة نظافة السجل وعدد الخطوات. لا ترفع D مع ضوضاء عالية — حرارة المحركات هي الحكم الأخير.</p>`,
-footer:`<b>المبرمج مرتضى / Programmer Mortada</b> — هندسة طائرات مسيّرة<br>للتواصل: إنستغرام <a dir="ltr" href="https://instagram.com/hd34" target="_blank" rel="noopener noreferrer">@hd34</a> · هاتف <a dir="ltr" href="tel:+17633422732">+17633422732</a> · <a dir="ltr" href="tel:+447576061496">+447576061496</a>`,
+footer:`<b>المطور مرتضى / Developer Mortada</b> — هندسة طائرات مسيّرة<br>للتواصل: إنستغرام <a dir="ltr" href="https://instagram.com/hd34" target="_blank" rel="noopener noreferrer">@hd34</a> · هاتف <a dir="ltr" href="tel:+17633422732">+17633422732</a> · <a dir="ltr" href="tel:+447576061496">+447576061496</a>`,
 empty:"لا بيانات بعد — ارفع سجلاً أو جرّب العيّنة الاصطناعية المعلَّمة.",sampleSrc:"عيّنة اصطناعية (تجربة)",fileSrc:"ملفك",pasteSrc:"لصق يدوي"},
-en:{dir:"ltr",langBtn:"العربية",title:'Drone FPV <span class="grad">PID Tuning Lab</span>',subtitle:"Drone Engineering — Programmer Mortada / المبرمج مرتضى",
+en:{dir:"ltr",langBtn:"العربية",title:'Drone FPV <span class="grad">PID Tuning Lab</span>',subtitle:"Drone Engineering — Developer Mortada / المطور مرتضى",
 heroH:"Turn a Blackbox log into a computed tuning decision",heroP:"Upload the CSV exported from Betaflight Blackbox Explorer: the lab computes locally gyro setpoint tracking, 50% step-response time, step response and overshoot, gyro noise spectrum via FFT, and motor saturation — then suggests PID changes with declared rules. Your log never leaves your device, and no number is faked: the built-in sample is explicitly labelled synthetic.",
 chips:["Real step response","Gyro-noise FFT","50% step response","Motor saturation","Copy-ready CLI","100% local analysis"],
 kpi:["Tune score","Tracking RMSE","50% response","Step overshoot","Steps detected","Gyro noise RMS","Spectrum peak","Motor saturation"],
@@ -155,7 +155,7 @@ specH:"🌊 Gyro noise spectrum (FFT)",specHint:"Welch spectrum of gyroADC resid
 thrH:"🔋 Noise by throttle & motor saturation",thrHint:"Gyro noise per throttle band (from rcCommand[3] or mean motors). A sharp rise at high throttle points to props, bearings or frame resonance.",
 howH:"🧭 How to use it, step by step",logH:"🧾 Event log",expJson:"Export JSON report",expCsv:"Export summary CSV",
 how:`<ol><li>In Betaflight enable Blackbox at 1–2 kHz or more, fly 60–90 s with sharp separate moves per axis (full deflection, then release).</li><li>Open the log in Blackbox Explorer, export CSV, upload it here.</li><li>Pick the axis and read the dashboard: RMSE, lag, overshoot, noise, saturation.</li><li>Enter current PID, review each recommendation and its reason, copy the CLI after saving <b>diff all</b>.</li><li>Change one small thing, re-fly the same moves, and save a snapshot of this analysis before the change to compare numerically with the next log.</li></ol><p>⚠️ Honest limits: recommendations are heuristics from one log, not guaranteed autotune; quality depends on log cleanliness and step count. Never raise D into high noise — motor temperature is the final judge.</p>`,
-footer:`<b>Programmer Mortada / المبرمج مرتضى</b> — Drone Engineering<br>Contact: Instagram <a dir="ltr" href="https://instagram.com/hd34" target="_blank" rel="noopener noreferrer">@hd34</a> · Phone <a href="tel:+17633422732">+17633422732</a> · <a href="tel:+447576061496">+447576061496</a>`,
+footer:`<b>Developer Mortada / المطور مرتضى</b> — Drone Engineering<br>Contact: Instagram <a dir="ltr" href="https://instagram.com/hd34" target="_blank" rel="noopener noreferrer">@hd34</a> · Phone <a href="tel:+17633422732">+17633422732</a> · <a href="tel:+447576061496">+447576061496</a>`,
 empty:"No data yet — upload a log or try the labelled synthetic sample.",sampleSrc:"Synthetic sample",fileSrc:"Your file",pasteSrc:"Pasted"}}
 ;
 const ICONS=['<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>','<path d="M4 19V5M4 15c4-6 8 2 12-4 2-3 4-2 4-2"/>','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>','<path d="M3 17h6V7h6v10h6"/>','<path d="M5 12h4l2-7 3 14 2-7h3"/>','<path d="M3 12c2-5 4 5 6 0s4 5 6 0 4 5 6 0"/>','<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>','<rect x="3" y="8" width="15" height="9" rx="2"/><path d="M21 11v3M7 11v3M11 11v3"/>'];
@@ -400,7 +400,7 @@ function recommendations(){
  if(!valid)cli="# ⚠️ enter your real current PID values first / أدخل قيم PID الحالية الصحيحة أولاً";
  else{const changed=["P","I","D","F"].filter(k=>next[k]!==cur[k]);
   const name={P:"p",I:"i",D:"d",F:"f"};
-  cli=[`# ${axName} — Programmer Mortada PID Lab (backup first: diff all; props off)`,
+  cli=[`# ${axName} — Developer Mortada PID Lab (backup first: diff all; props off)`,
    ...(r.src==="sample"?["# ⚠️ SYNTHETIC SAMPLE DATA — do not apply to a real quad"]:[]),
    ...(changed.length?changed.map(k=>`set ${name[k]}_${axName} = ${next[k]}`):["# no change suggested"]),
    ...(changed.length?["save"]:[])].join("\n")}
@@ -510,7 +510,7 @@ $("#snapBtn").onclick=()=>{if(!result)return;const r=result;
  store.set("pidlab-snap",JSON.stringify({axis:["Roll","Pitch","Yaw"][r.ax],score:r.score,rmse:r.rmse,lagMs:r.lagMs,overshoot:r.overshoot,noiseRms:r.noiseRms,src:r.src,at:Date.now()}));
  logEv("حُفظت لقطة للمقارنة","Snapshot saved");renderSnap()};
 $("#expJson").onclick=()=>{if(!result)return;const r=result;const{sp,gy,spec,stepCurve,...rest}=r;
- download("pid-tuning-report.json",JSON.stringify({project:"Drone FPV PID Tuning Lab",by:"Programmer Mortada / المبرمج مرتضى",source:srcKind,axis:["roll","pitch","yaw"][r.ax],...rest,stepCurve,recommendation:recommendations()},null,2),"application/json")};
+ download("pid-tuning-report.json",JSON.stringify({project:"Drone FPV PID Tuning Lab",by:"Developer Mortada / المطور مرتضى",source:srcKind,axis:["roll","pitch","yaw"][r.ax],...rest,stepCurve,recommendation:recommendations()},null,2),"application/json")};
 $("#expCsv").onclick=()=>{if(!result)return;const r=result;
  const rows=[["metric","value"],["source",r.src||srcKind],["axis",["roll","pitch","yaw"][r.ax]],["samples",r.n],["duration_s",r.dur.toFixed(2)],["sample_rate_hz",r.fs.toFixed(0)],["score",r.score],["rmse_deg_s",r.rmse.toFixed(1)],["response50_ms",r.lagMs==null?"":r.lagMs.toFixed(1)],["steps",r.stepCount],["overshoot_pct",r.overshoot==null?"":(r.overshoot*100).toFixed(1)],["noise_rms_deg_s",r.noiseRms.toFixed(1)],["peak_hz",r.peakHz==null?"":r.peakHz.toFixed(0)],["motor_saturation_pct",r.satPct==null?"":r.satPct.toFixed(1)]];
  download("pid-tuning-summary.csv",rows.map(x=>x.join(",")).join("\n"),"text/csv")};
@@ -522,20 +522,20 @@ function renderQuick(){const q=lang==="ar"?["ما هذا المشروع؟","اش
  $("#sabQuick").innerHTML=q.map(x=>`<button type="button">${esc(x)}</button>`).join("");
  $$("#sabQuick button").forEach(b=>b.onclick=()=>sabAsk(b.textContent))}
 function sabLocal(q){const s=q.toLowerCase();const ar=lang==="ar";
- if(/ما هذا المشروع|what is this project|عن المشروع|about this/.test(s))return ar?"هذا مختبر ضبط PID لمسيّرات FPV من المبرمج مرتضى: يحلّل سجل Blackbox CSV محلياً — تتبّع الجايرو، التأخير، استجابة الخطوة والتجاوز، طيف الضوضاء، تشبّع المحركات — ويقترح PID بقواعد معلنة مع CLI جاهز.":"This is Programmer Mortada's FPV PID Tuning Lab: it analyzes a Blackbox CSV locally — gyro tracking, lag, step response/overshoot, noise spectrum, motor saturation — and suggests PID with declared rules plus ready CLI.";
+ if(/ما هذا المشروع|what is this project|عن المشروع|about this/.test(s))return ar?"هذا مختبر ضبط PID لمسيّرات FPV من المطور مرتضى: يحلّل سجل Blackbox CSV محلياً — تتبّع الجايرو، التأخير، استجابة الخطوة والتجاوز، طيف الضوضاء، تشبّع المحركات — ويقترح PID بقواعد معلنة مع CLI جاهز.":"This is Developer Mortada's FPV PID Tuning Lab: it analyzes a Blackbox CSV locally — gyro tracking, lag, step response/overshoot, noise spectrum, motor saturation — and suggests PID with declared rules plus ready CLI.";
  if(/لوحة|dashboard|مؤشر|score|درجة/.test(s))return ar?"لوحة التحكم: درجة ضبط بخصومات معلنة، RMSE خطأ التتبّع، زمن استجابة 50٪، تجاوز الخطوة، عدد الخطوات، ضوضاء الجايرو RMS، قمة الطيف، وتشبّع المحركات. كلها محسوبة من البيانات المعروضة (عيّنة اصطناعية موسومة أو سجلك).":"Dashboard: tune score with declared deductions, tracking RMSE, 50% step-response time, step overshoot, step count, gyro noise RMS, spectrum peak, motor saturation — all computed from the shown data (labelled sample or your log).";
  if(/بياناتي|نتيجة بيانات|my data|my result|نتيجتي/.test(s)){if(!result)return ar?"لا بيانات محلَّلة بعد — ارفع سجل CSV أو جرّب العيّنة الاصطناعية المعلَّمة أولاً.":"No data analyzed yet — upload a CSV log or try the labelled synthetic sample first.";
   const r=result;return ar?`${r.src==="sample"?"العيّنة الاصطناعية":"بياناتك"} (${["Roll","Pitch","Yaw"][r.ax]}): درجة ${r.score}/100، RMSE ${fmt(r.rmse,0)} °/ث، استجابة 50٪ ${r.lagMs==null?"—":fmt(r.lagMs,1)+"ms"}، تجاوز ${r.overshoot==null?"غير مقاس":fmt(r.overshoot*100,1)+"٪"} من ${r.stepCount} خطوة، ضوضاء ${fmt(r.noiseRms,1)} °/ث، قمة طيف ${r.peakHz?fmt(r.peakHz,0)+" Hz":"—"}، تشبّع ${r.satPct==null?"—":fmt(r.satPct,1)+"٪"}. راجع قسم التوصيات لسبب كل تغيير مقترح.`
   :`${r.src==="sample"?"Synthetic sample":"Your data"} (${["Roll","Pitch","Yaw"][r.ax]}): score ${r.score}/100, RMSE ${fmt(r.rmse,0)} °/s, 50% response ${r.lagMs==null?"—":fmt(r.lagMs,1)+" ms"}, overshoot ${r.overshoot==null?"not measured":fmt(r.overshoot*100,1)+"%"} from ${r.stepCount} steps, noise ${fmt(r.noiseRms,1)} °/s, spectrum peak ${r.peakHz?fmt(r.peakHz,0)+" Hz":"—"}, saturation ${r.satPct==null?"—":fmt(r.satPct,1)+"%"}. See recommendations for each suggested change and its reason.`}
  if(/csv|تصدير|export|blackbox|bbl/.test(s))return ar?"افتح ملف .bbl/.bfl في Betaflight Blackbox Explorer ثم File → Export CSV، وارفع الناتج هنا. هذا المشروع لا يفكّ الصيغة الثنائية مباشرة.":"Open the .bbl/.bfl in Betaflight Blackbox Explorer, File → Export CSV, upload the result here. This project does not decode the binary format directly.";
  if(/تجاوز|overshoot|d term|رفع d/.test(s))return ar?"التجاوز يعني أن الجايرو تخطّى الهدف بعد قفزة العصا: يحتاج تخميداً أكثر (D أعلى) أو P أقل. إن كانت الضوضاء عالية فلا ترفع D — عالج المراوح والفلاتر أولاً حتى لا تسخن المحركات.":"Overshoot means gyro passed the target after a stick jump: it needs more damping (higher D) or less P. If noise is high, don't raise D — fix props/filters first so motors don't heat up.";
- if(/تواصل|contact|mortada|مرتضى|من صنع|who made/.test(s))return ar?"صنعه المبرمج مرتضى. تواصل: إنستغرام @hd34، هاتف +17633422732 و+447576061496.":"Made by Programmer Mortada. Contact: Instagram @hd34, phone +17633422732 and +447576061496.";
+ if(/تواصل|contact|mortada|مرتضى|من صنع|who made/.test(s))return ar?"صنعه المطور مرتضى. تواصل: إنستغرام @hd34، هاتف +17633422732 و+447576061496.":"Made by Developer Mortada. Contact: Instagram @hd34, phone +17633422732 and +447576061496.";
  if(/تأخير|استجابة|lag|response|تشبّع|saturat|خانق|throttle|ضوضاء|noise|طيف|spectrum/.test(s))
   return ar?"استجابة 50٪ هي زمن وصول الجايرو لنصف قفزة العصا في وسيط الخطوات. تشبّع المحركات نسبة عيّنات المحركات عند ≥98٪ من مداها. طيف الضوضاء من gyroADC بعد الفلاتر حتى 500Hz أو Nyquist. اسأل «ما نتيجة بياناتي؟» لأرقام سجلك الحالي.":"50% response is when gyro reaches half the stick jump in the median step. Motor saturation is % of motor samples at ≥98% of range. Noise spectrum is gyroADC after filters, up to 500 Hz or Nyquist. Ask 'what do my data say?' for your current numbers.";
  if(/cli|انسخ|copy|لقطة|snapshot|ارفع|upload|استخدم|how.*use/.test(s))
   return ar?"ارفع CSV من قسم الإدخال، اختر المحور، أدخل PID الحالي، ثم انسخ CLI بعد حفظ diff all ونزع المراوح. احفظ لقطة قبل تغيير الضبط لتقارنها بالسجل التالي على نفس المحور.":"Upload CSV in the input section, pick the axis, enter current PID, then copy CLI after saving diff all with props off. Save a snapshot before changing the tune to compare with the next log on the same axis.";
  if(/اسمك|من أنت|who are you|your name/.test(s))
-  return ar?"أنا صابونة AI 🔴، مساعد المبرمج مرتضى داخل هذا المشروع.":"I'm Sabouna AI 🔴, Programmer Mortada's assistant inside this project.";
+  return ar?"أنا صابونة AI 🔴، مساعد المطور مرتضى داخل هذا المشروع.":"I'm Sabouna AI 🔴, Developer Mortada's assistant inside this project.";
  return null}
 async function sabAsk(q){q=(q||"").trim();if(!q)return;sabAdd(q,true);$("#sabInput").value="";
  const local=sabLocal(q);if(local){sabAdd(local,false);return} // local data never enters sent history

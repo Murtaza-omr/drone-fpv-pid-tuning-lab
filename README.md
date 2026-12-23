@@ -1,6 +1,6 @@
 # مختبر ضبط PID لمسيّرات FPV | Drone FPV PID Tuning Lab
 
-**المبرمج مرتضى / Programmer Mortada** — هندسة طائرات مسيّرة | Drone Engineering
+**المطور مرتضى / Developer Mortada** — هندسة طائرات مسيّرة | Drone Engineering
 
 ▶️ **المعاينة الحية | Live preview:** https://murtaza-omr.github.io/drone-fpv-pid-tuning-lab/
 
@@ -49,4 +49,4 @@ Honest limits: binary `.bbl/.bfl` files are exported to CSV from Blackbox Explor
 - Instagram: [@hd34](https://instagram.com/hd34)
 - Phone: [+17633422732](tel:+17633422732) · [+447576061496](tel:+447576061496)
 
-**المبرمج مرتضى / Programmer Mortada**
+**المطور مرتضى / Developer Mortada**
